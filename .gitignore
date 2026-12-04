@@ -15,7 +15,13 @@ data/crops/
 data/external/
 data/**/*.jpg
 data/**/*.parquet
-models/
+data/crops_*/
+/models/
+
+# Model weights and cached features (run tables and configs under runs/ are tracked)
+runs/**/*.pt
+runs/**/*.npy
+*.joblib
 
 # Raw Label Studio exports contain account emails
 data/labels/raw/
@@ -25,6 +31,7 @@ logs/
 /tmp/
 docs/proposal/latex/build/
 docs/data_report/build/
+docs/model_report/build/
 # Internal check sheets hold val/test crops; only the train-only example grids are tracked
 docs/data_report/figures/*_sheet_*.jpg
 docs/data_report/figures/preview/

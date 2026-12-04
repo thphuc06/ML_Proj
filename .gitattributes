@@ -2,3 +2,6 @@
 *.sh text eol=lf
 Caddyfile text eol=lf
 *.pdf binary
+*.ipynb filter=nbstripout
+# split_v1.md5 is computed on the file bytes: same line endings everywhere
+data/splits/* text eol=lf

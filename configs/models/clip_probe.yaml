@@ -1,0 +1,16 @@
+# CLIP embeddings + MLP head (owner: R5). Values are starting defaults, not tuned results.
+# No horizontal flip anywhere: every crop looks at the right-hand side of the vehicle.
+seed: 42
+subset: all            # all = main set + pilot + train_extra; main = main set + pilot
+image_size: 224
+clip_model: openai/clip-vit-base-patch32  # Hugging Face id of the frozen image encoder
+mlp:
+  hidden: 256          # width of the single hidden layer
+  dropout: 0.2
+batch_size: 64
+epochs: 50             # upper bound, with early stopping
+patience: 8
+optimizer: adamw
+lr: 1.0e-3             # tune on val
+weight_decay: 1.0e-2
+class_weight: balanced

@@ -1,0 +1,31 @@
+% ==============================================================================
+% CLIP + MLP  (phụ trách: R5)
+% ==============================================================================
+\section{CLIP + MLP}
+\label{sec:clip}
+
+% DÀN Ý (viết dưới mỗi mục, giữ thứ tự để ba mô hình so được với nhau)
+%
+% \subsection{Lý do chọn}
+%
+% \subsection{Embedding và đầu phân loại}
+%
+% \subsection{Tiền xử lý riêng}
+%   Kích thước và chuẩn hóa của CLIP; bộ mã hóa đóng băng. Không lật ảnh ngang (ảnh luôn nhìn về phía phải xe).
+%
+% \subsection{Hàm mất mát và bộ tối ưu}
+%   BCE có trọng số lớp, AdamW, early stopping.
+%
+% \subsection{Siêu tham số và cách tinh chỉnh}
+%   Bảng: tham số, các giá trị đã thử, giá trị chọn (từ runs/clip_probe/tuning_log.csv). Chỉ chọn trên val.
+%
+% \subsection{Learning curve và nhận xét}
+%   Hình: runs/clip_probe/<run>/learning_curves.pdf; nói rõ underfit hay overfit và dấu hiệu.
+%
+% \subsection{Kết quả trên val, hai biến thể}
+%   Biến thể --subset all (kèm ảnh bổ sung) và --subset main: accuracy, P/R/F1 lớp Bị chặn,
+%   macro-F1, PR-AUC, khoảng tin cậy bootstrap theo đường, ma trận nhầm lẫn.
+%
+% \subsection{Các ca sai}
+%   3 đến 5 ảnh val bị đoán sai: nhãn thật, dự đoán, điểm số, nguyên nhân khả dĩ.
+%   Chú thích nguồn ảnh bằng \cc.
