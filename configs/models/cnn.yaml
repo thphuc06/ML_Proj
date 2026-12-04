@@ -1,0 +1,15 @@
+# ResNet-18 fine-tuning (owner: R4). Values are starting defaults, not tuned results.
+# No horizontal flip anywhere: every crop looks at the right-hand side of the vehicle.
+seed: 42
+subset: all            # all = main set + pilot + train_extra; main = main set + pilot
+image_size: 224
+pretrained: IMAGENET1K_V1
+freeze_until:          # empty = fine-tune everything; or a layer name such as layer3
+batch_size: 32
+epochs: 20             # upper bound, with early stopping
+patience: 5            # epochs without val improvement
+optimizer: adamw
+lr: 1.0e-4             # tune on val
+weight_decay: 1.0e-4
+class_weight: balanced # weight of the positive class in the loss
+augmentation:          # train only; fill in (e.g. brightness, small rotation). Never a horizontal flip.

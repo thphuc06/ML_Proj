@@ -1,0 +1,14 @@
+# HOG + SVM (owner: R3). Values are starting defaults, not tuned results.
+# No horizontal flip anywhere: every crop looks at the right-hand side of the vehicle.
+seed: 42
+subset: all            # all = main set + pilot + train_extra; main = main set + pilot
+image_size: 256        # images are resized to image_size x image_size before HOG
+hog:
+  orientations: 9      # gradient orientation bins
+  pixels_per_cell: 16  # square cells, pixels
+  cells_per_block: 2   # square blocks, cells
+svm:
+  kernel: rbf          # linear | rbf
+  C: 1.0               # tune on val
+  gamma: scale         # rbf only
+  class_weight: balanced
