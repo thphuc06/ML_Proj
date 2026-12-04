@@ -1,0 +1,304 @@
+﻿item,Hoc,Khai,Loan,Minh,Phuc,split,street_id
+00d49193,1,,I,,,test,Trần Phú
+0118dafe,0,,I,,,test,Hai Bà Trưng
+01308ebc,0,,I,,,test,Lý Thường Kiệt
+016df105,,1,,I,,val,Nguyễn Đình Chiểu#0
+01f40dbb,0,,I,,,test,Nơ Trang Long
+048ef1c6,,I,,1,,val,Hồng Bàng
+0516b586,0,,I,,,test,Trần Phú
+05ac14ae,0,,I,,,test,Lý Thường Kiệt
+07dfa288,,0,,1,,val,Võ Văn Tần
+09072443,,0,,I,,val,Hồng Bàng
+091287c2,,1,,0,,val,Hồng Bàng
+0924b20b,0,,I,,,test,Nơ Trang Long
+0c6b0875,0,,I,,,test,Lý Thường Kiệt
+0dc16546,0,,I,,,test,Lý Thường Kiệt
+0dc52c11,0,,I,,,test,Hai Bà Trưng
+0df092bc,,,,I,1,train,Nguyễn Trãi
+13472d54,,0,,I,,val,Nguyễn Đình Chiểu#0
+13edff9b,0,,,1,,train,Lê Văn Sỹ
+1541e0fe,,0,,I,,val,Võ Văn Tần
+16a5ded3,,0,,I,,val,Hồng Bàng
+1802024f,0,,,I,,train,Pasteur
+191f49a0,,1,,0,,train,Cách Mạng Tháng Tám#0
+1a77b87b,1,,I,,,test,Hai Bà Trưng
+1c0b28df,1,,,,I,train,Nguyễn Thị Minh Khai
+1cb7e1f0,0,,I,,,test,Trần Phú
+1d35fa5f,I,,0,,,test,Trần Phú
+1ee2fd87,,0,,I,,val,Hồng Bàng
+20483afa,,,I,,0,train,Cách Mạng Tháng Tám#0
+20e00267,0,,I,,,test,Lý Thường Kiệt
+223ee612,,0,,,I,train,Điện Biên Phủ#1
+22701503,0,,I,,,test,Lý Thường Kiệt
+2405c398,,I,,0,,val,Võ Văn Tần
+243252e0,,0,,I,,val,Nguyễn Đình Chiểu#0
+258a143b,,0,,,I,train,Trần Hưng Đạo
+25b7accc,,I,,1,,val,Hồng Bàng
+263b4f41,,1,,0,,val,Hồng Bàng
+26467acf,,,,I,0,train,Nguyễn Thị Minh Khai
+264cb7a5,,0,,,I,train,Cách Mạng Tháng Tám#0
+26576fd8,,,,I,0,train,Trần Hưng Đạo
+28135893,0,,I,,,test,Nơ Trang Long
+2831a61e,0,,I,,,test,Lý Thường Kiệt
+2897ff35,,0,,1,,val,Nguyễn Đình Chiểu#0
+2a674bb2,,0,,I,,val,Nguyễn Đình Chiểu#0
+2a857540,0,,I,,,test,Lý Thường Kiệt
+2aa956ef,,1,,0,,val,Nguyễn Đình Chiểu#0
+2ce0d7e9,1,,0,,,test,Lý Thường Kiệt
+2cfe6acc,,1,,I,,val,Võ Văn Tần
+2d59fc5f,0,,I,,,test,Lý Thường Kiệt
+2daaa56d,,0,,I,,val,Nguyễn Đình Chiểu#0
+2e0ebcea,0,,I,,,test,Lý Thường Kiệt
+2e7f1216,1,,0,,,test,Hai Bà Trưng
+2fdddd38,0,,I,,,test,Hai Bà Trưng
+2ff42022,0,,I,,,test,Trần Phú
+30287a87,,1,,I,,val,Nguyễn Đình Chiểu#0
+33fd9360,,1,,0,,val,Hồng Bàng
+34662237,0,,I,,,test,Lý Thường Kiệt
+35749762,0,,I,,,test,Lý Thường Kiệt
+357d5755,,0,,I,,val,Võ Văn Tần
+36b09bdd,0,,,,1,train,Nguyễn Trãi
+3727aa13,,,,0,I,train,Phan Đăng Lưu
+377a9426,0,,I,,,test,Lý Thường Kiệt
+38488cfc,0,,I,,,test,Hai Bà Trưng
+399c9d69,,0,I,,,train,Nguyễn Trãi
+3b00c8ae,,0,,I,,val,Võ Văn Tần
+3b0c3471,0,,I,,,test,Lý Thường Kiệt
+3bf5a27d,1,,0,,,test,Nơ Trang Long
+3c0dc742,0,,I,,,test,Hai Bà Trưng
+3c2e93ca,0,,I,,,test,Lý Thường Kiệt
+3d26e79c,1,,,I,,train,Nguyễn Trãi
+3d61276e,,I,,1,,val,Nguyễn Đình Chiểu#0
+3db86891,,0,,I,,val,Hồng Bàng
+3e4bf966,1,,I,,,test,Lý Thường Kiệt
+3e5b1cc3,,0,,I,,val,Nguyễn Đình Chiểu#0
+3e9f962f,0,,I,,,test,Trần Phú
+408fae13,0,,I,,,test,Lý Thường Kiệt
+4182f0b4,,1,,0,,val,Hồng Bàng
+42605362,,0,,I,,val,Nguyễn Đình Chiểu#0
+43a051e3,,,,I,1,train,Nguyễn Trãi
+44941d16,0,,1,,,test,Trần Phú
+456bb807,1,,I,,,test,Hai Bà Trưng
+46c27084,,0,,I,,val,Nguyễn Đình Chiểu#0
+477f9610,0,,1,,,test,Hai Bà Trưng
+47b071c4,0,,I,,,test,Lý Thường Kiệt
+49b3d331,1,,,I,,train,Hải Thượng Lãn Ông
+4b75c401,0,,1,,,test,Hai Bà Trưng
+4d26ef6d,1,,I,,,test,Trần Phú
+4ed45db8,,0,,I,,val,Nguyễn Đình Chiểu#0
+4f8da0c6,0,,1,,,test,Nơ Trang Long
+50762918,,0,,,I,train,Nguyễn Trãi
+53a4d4f9,1,,,0,,train,Cách Mạng Tháng Tám#0
+5432dd89,,0,,I,,val,Võ Văn Tần
+54eff26f,,0,,I,,val,Nguyễn Đình Chiểu#0
+5558fff8,,1,,I,,val,Nguyễn Đình Chiểu#0
+55b3c389,,1,,I,,train,Cách Mạng Tháng Tám#0
+57e5b319,,0,,I,,val,Nguyễn Đình Chiểu#0
+580ebe77,1,,I,,,test,Lý Thường Kiệt
+5892ecf9,0,,I,,,test,Lý Thường Kiệt
+58e4165d,,0,,I,,val,Hồng Bàng
+59a2fb57,,1,,I,,val,Nguyễn Đình Chiểu#0
+5a9a27a2,,I,,0,,val,Võ Văn Tần
+5b87e3fb,,0,,I,,val,Võ Văn Tần
+5c12311d,0,,1,,,test,Nơ Trang Long
+5d2e6735,0,,I,,,test,Trần Phú
+5dadce76,0,,I,,,test,Lý Thường Kiệt
+5e8f8be6,,1,,,I,train,Trần Hưng Đạo
+5fc7a990,0,,I,,,train,Trần Hưng Đạo
+5fe3283d,0,,I,,,test,Nơ Trang Long
+6112e273,,0,,I,,val,Nguyễn Đình Chiểu#0
+63404134,,I,,0,,val,Hồng Bàng
+63fe07fc,,1,,0,,val,Hồng Bàng
+6445d5a1,,0,,I,,val,Nguyễn Đình Chiểu#0
+646e15b7,,0,,I,,val,Nguyễn Đình Chiểu#0
+64eee134,0,,I,,,test,Lý Thường Kiệt
+6512e65c,,1,I,,,train,Nguyễn Kiệm#0
+652cb19c,,0,,I,,val,Nguyễn Đình Chiểu#0
+68e7ebdb,,0,,1,,val,Võ Văn Tần
+691320ef,,0,,I,,val,Hồng Bàng
+695fb3f6,0,,I,,,test,Lý Thường Kiệt
+6967649c,1,,I,,,test,Nơ Trang Long
+69ac2a6e,1,,,,0,train,Trần Hưng Đạo
+6b236bbb,0,,I,,,test,Lý Thường Kiệt
+6c3de4fa,,0,,I,,val,Võ Văn Tần
+6c5b59c0,0,,I,,,test,Lý Thường Kiệt
+6c8ce2e8,,1,,I,,val,Nguyễn Đình Chiểu#0
+6d9a273e,,0,,I,,val,Nguyễn Đình Chiểu#0
+6e56ce19,,0,,I,,val,Hồng Bàng
+6f03de2b,0,,I,,,test,Hai Bà Trưng
+702010c9,1,,I,,,test,Hai Bà Trưng
+70faad63,0,,I,,,test,Trần Phú
+70fd25bf,0,,,,1,train,Nguyễn Thị Minh Khai
+71dc2d73,I,,0,,,test,Trần Phú
+73071e1a,0,,I,,,test,Lý Thường Kiệt
+74cd28a4,0,,,,1,train,Điện Biên Phủ#1
+75f05f89,0,,I,,,test,Hai Bà Trưng
+762e8da9,0,,I,,,test,Lý Thường Kiệt
+766cd28d,0,,,,I,train,Nguyễn Trãi
+7751d003,,1,,,0,train,Lê Văn Sỹ
+777ec20f,,0,,I,,val,Nguyễn Đình Chiểu#0
+7a02732b,,0,,I,,val,Hồng Bàng
+7a35d0fd,,0,,I,,val,Võ Văn Tần
+7b026c21,0,,I,,,train,Pasteur
+7b636f99,,I,,0,,val,Hồng Bàng
+7c445826,,,,I,0,train,Cách Mạng Tháng Tám#0
+7d24ee92,0,,,I,,train,Nguyễn Trãi
+7d4c80f3,,1,,I,,val,Võ Văn Tần
+7f5c7c0b,,1,,I,,val,Nguyễn Đình Chiểu#0
+80be7e22,,0,,I,,val,Hồng Bàng
+824c289f,0,,I,,,test,Nơ Trang Long
+827d560d,1,,I,,,test,Trần Phú
+84cd8999,0,,I,,,test,Lý Thường Kiệt
+84d5c119,0,,I,,,test,Hai Bà Trưng
+85ad0f21,0,,I,,,test,Trần Phú
+85c48d4c,1,,0,,,test,Lý Thường Kiệt
+875caeb4,0,,I,,,test,Nơ Trang Long
+87c47115,1,,0,,,test,Hai Bà Trưng
+886c1e9c,,0,,,I,train,Điện Biên Phủ#1
+8920f0ec,,0,,1,,val,Nguyễn Đình Chiểu#0
+89ff6f51,1,,0,,,test,Lý Thường Kiệt
+8a102610,1,,I,,,test,Trần Phú
+8c189375,0,,I,,,test,Hai Bà Trưng
+8cf4dda4,0,,I,,,test,Hai Bà Trưng
+8d5ffadc,,0,,I,,val,Nguyễn Đình Chiểu#0
+8ddf90f5,,0,,I,,val,Võ Văn Tần
+8df2b6a8,,1,,0,,val,Hồng Bàng
+8e79e65b,0,,1,,,test,Nơ Trang Long
+90b5ed5a,,,0,,1,train,Nguyễn Kiệm#0
+91184ccb,,1,,I,,val,Nguyễn Đình Chiểu#0
+9130a5c1,0,,,I,,train,Hải Thượng Lãn Ông
+91b91c17,1,,I,,,test,Lý Thường Kiệt
+937b7f40,0,,I,,,test,Lý Thường Kiệt
+93c2bd64,0,,I,,,test,Lý Thường Kiệt
+943ea4b7,0,,I,,,test,Lý Thường Kiệt
+945c2120,,,1,,I,train,Điện Biên Phủ#1
+950346a4,,0,,I,,val,Hồng Bàng
+95580a93,1,,I,,,test,Hai Bà Trưng
+955fc8ff,,I,,,0,train,Nguyễn Trãi
+95ef8a82,0,,I,,,test,Lý Thường Kiệt
+96a1b7f9,0,,I,,,test,Trần Phú
+96c2f86d,1,,I,,,test,Nơ Trang Long
+97f98b9c,,I,,0,,val,Võ Văn Tần
+984bddfa,,0,,I,,val,Võ Văn Tần
+98de72d8,0,,1,,,test,Hai Bà Trưng
+9a54ea50,0,,,,I,train,Nguyễn Trãi
+9b334b6d,1,,0,,,test,Nơ Trang Long
+9be89c4a,,0,,,I,train,Phan Đăng Lưu
+9c624b67,,1,,0,,val,Hồng Bàng
+9cb01146,0,,I,,,test,Nơ Trang Long
+9cff2c0f,0,,I,,,test,Trần Phú
+9d673c95,,I,,1,,val,Hồng Bàng
+9db46757,,0,,I,,val,Nguyễn Đình Chiểu#0
+9e180136,,0,,I,,val,Võ Văn Tần
+a1b4fe9f,,0,,I,,val,Nguyễn Đình Chiểu#0
+a31de43e,0,,I,,,test,Nơ Trang Long
+a5110d34,0,,1,,,test,Nơ Trang Long
+a53850ec,0,,I,,,test,Lý Thường Kiệt
+ae556c74,1,,I,,,test,Lý Thường Kiệt
+afb751f8,0,,I,,,test,Trần Phú
+afdf5c0a,1,,I,,,test,Trần Phú
+b0235644,,1,,0,,val,Võ Văn Tần
+b044093d,0,,I,,,test,Nơ Trang Long
+b12d64e7,I,,1,,,test,Trần Phú
+b144b0f2,0,,I,,,test,Trần Phú
+b1b06ad9,0,,,,1,train,Phan Đăng Lưu
+b21bd0ba,,0,,I,,val,Hồng Bàng
+b21e6744,,1,,0,,val,Võ Văn Tần
+b25ef655,1,,,0,,train,Trần Hưng Đạo
+b2a8ea27,0,,I,,,test,Trần Phú
+b467c19d,1,,,,0,train,Hải Thượng Lãn Ông
+b476f215,1,,I,,,test,Trần Phú
+b4b38ebb,1,,I,,,test,Lý Thường Kiệt
+b6dd4a12,0,,I,,,test,Trần Phú
+b72de87f,,,I,,0,train,Hải Thượng Lãn Ông
+b7c88ad1,1,,I,,,test,Trần Phú
+b8529dc5,1,,0,,,test,Trần Phú
+b8ae8964,0,,I,,,test,Trần Phú
+b950e563,0,,I,,,test,Hai Bà Trưng
+ba1015ab,0,,I,,,test,Lý Thường Kiệt
+ba5c2413,0,,I,,,test,Lý Thường Kiệt
+ba8f24d6,0,,I,,,test,Nơ Trang Long
+bba8d90a,0,,I,,,test,Nơ Trang Long
+bc8f49e5,0,,1,,,test,Hai Bà Trưng
+bcc47994,1,,0,,,test,Nơ Trang Long
+be72a687,1,,I,,,test,Hai Bà Trưng
+be76d0a9,,0,,I,,val,Nguyễn Đình Chiểu#0
+c0090f08,,1,,0,,val,Võ Văn Tần
+c05e5617,,I,,1,,val,Hồng Bàng
+c16afd98,1,,0,,,test,Hai Bà Trưng
+c374b635,,0,,I,,val,Nguyễn Đình Chiểu#0
+c3993dc0,,,I,,0,train,Phan Đăng Lưu
+c5ee0f72,I,,0,,,test,Lý Thường Kiệt
+c6c67f56,0,,I,,,test,Trần Phú
+c79b6b62,,0,,I,,val,Võ Văn Tần
+c7f8f2ad,0,,1,,,test,Trần Phú
+c91b53a7,0,,I,,,test,Lý Thường Kiệt
+c95021ce,,0,,,I,train,Nguyễn Trãi
+c96295f9,,0,,1,,val,Hồng Bàng
+c9ab8e1a,,0,,I,,val,Nguyễn Đình Chiểu#0
+ca73b3e2,,,0,I,,train,Nguyễn Trãi
+d01693d0,0,,I,,,test,Lý Thường Kiệt
+d0ca14be,,0,,,I,train,Cách Mạng Tháng Tám#0
+d110310c,0,,,,I,train,Nguyễn Trãi
+d193cfad,0,,I,,,test,Nơ Trang Long
+d19819e8,0,,I,,,test,Lý Thường Kiệt
+d2df8ba8,0,,I,,,test,Lý Thường Kiệt
+d3cad16d,0,,I,,,test,Trần Phú
+d3f95f92,I,,0,,,test,Lý Thường Kiệt
+d46f332a,,1,,I,,val,Nguyễn Đình Chiểu#0
+d6893da4,1,,0,,,test,Trần Phú
+d6c9e837,1,,I,,,test,Lý Thường Kiệt
+d6e4b6ae,0,,I,,,test,Hai Bà Trưng
+d863983e,0,,I,,,test,Hai Bà Trưng
+d969efc4,1,,0,,,test,Hai Bà Trưng
+dabafb69,,0,,I,,val,Võ Văn Tần
+dc532794,1,,I,,,test,Lý Thường Kiệt
+dc71a73b,0,,1,,,test,Hai Bà Trưng
+dd0e5443,,0,,I,,val,Nguyễn Đình Chiểu#0
+dd98549e,,0,,1,,val,Nguyễn Đình Chiểu#0
+ddbc4279,,0,I,,,train,Nguyễn Thị Minh Khai
+ddc11c9d,,0,,,I,train,Nguyễn Trãi
+df923296,,1,,0,,val,Hồng Bàng
+e1c958d9,0,,I,,,test,Nơ Trang Long
+e23dc56c,,0,,,I,train,Lê Văn Sỹ
+e2b39168,,,,0,I,train,Trần Hưng Đạo
+e2caa2bb,,0,,I,,val,Nguyễn Đình Chiểu#0
+e2f2e83f,0,,I,,,test,Hai Bà Trưng
+e2fa8781,,I,,0,,val,Nguyễn Đình Chiểu#0
+e32e32b1,,0,,1,,val,Nguyễn Đình Chiểu#0
+e4a0f950,0,,I,,,test,Lý Thường Kiệt
+e51fb0b9,,0,,I,,val,Nguyễn Đình Chiểu#0
+e55b5cf0,,0,,,I,train,Nguyễn Trãi
+e576137c,0,,1,,,test,Lý Thường Kiệt
+e6106c90,,,0,,I,train,Cách Mạng Tháng Tám#0
+e622cfc8,1,,I,,,test,Lý Thường Kiệt
+e6cd9909,0,,I,,,test,Trần Phú
+e6d04a8a,,0,,I,,val,Nguyễn Đình Chiểu#0
+e7604f4b,I,,0,,,test,Nơ Trang Long
+e82f2487,,1,,I,,val,Võ Văn Tần
+e84c7225,,0,,,I,train,Nguyễn Thị Minh Khai
+e88567b7,,0,,I,,val,Nguyễn Đình Chiểu#0
+e99048b2,,0,,,I,train,Cách Mạng Tháng Tám#0
+ea01c1ee,0,,I,,,test,Hai Bà Trưng
+ed5ba036,0,,I,,,test,Trần Phú
+eff2bcdf,,I,,0,,val,Nguyễn Đình Chiểu#0
+f01e0e08,0,,I,,,test,Trần Phú
+f1b5975c,1,,I,,,test,Nơ Trang Long
+f1b61829,0,,I,,,test,Lý Thường Kiệt
+f3cc5eb9,0,,I,,,test,Trần Phú
+f48fc6a1,,1,,0,,val,Võ Văn Tần
+f52ed039,,0,,I,,val,Hồng Bàng
+f577befe,,,,0,I,train,Nguyễn Trãi
+f7a6aa18,,1,,0,,val,Nguyễn Đình Chiểu#0
+f8af7bca,,0,,,I,train,Nguyễn Thị Minh Khai
+fa45f21a,0,,1,,,test,Lý Thường Kiệt
+fb17cd15,,1,,I,,val,Võ Văn Tần
+fc17cd77,,I,,0,,val,Võ Văn Tần
+fc520a84,,0,,I,,val,Nguyễn Đình Chiểu#0
+fc806199,,I,,0,,val,Nguyễn Đình Chiểu#0
+fce783e8,,,,1,I,train,Nguyễn Trãi
+fd7735d6,0,,I,,,test,Hai Bà Trưng
+fd874270,0,I,,,,train,Nguyễn Thị Minh Khai
+fdbab6c2,0,,I,,,test,Lý Thường Kiệt
+fe3878ef,,1,0,,,train,Lê Văn Sỹ
+ffd65c99,0,,,,I,train,Phan Đăng Lưu
