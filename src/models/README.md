@@ -13,7 +13,7 @@ Các quyết định cả nhóm đã chốt, mốc thời gian và việc của 
 | R4 | Minh | ResNet-18 | `src/models/cnn/`, `configs/models/cnn.yaml`, `notebooks/cnn_results.ipynb`, `runs/cnn/`, `docs/model_report/{sections,sections_en}/03_cnn.tex` |
 | R5 | Loan | CLIP + head | `src/models/clip_probe/`, `configs/models/clip_probe.yaml`, `notebooks/clip_probe_results.ipynb`, `runs/clip_probe/`, `docs/model_report/{sections,sections_en}/04_clip.tex` |
 
-File dùng chung (`requirements.txt`, `.gitignore`, `.gitattributes`, file này, `docs/model_decisions.md`): chỉ R1 sửa, bằng PR nhỏ riêng. Cần thêm thư viện thì nhắn R1.
+File dùng chung (`requirements.txt`, `.gitignore`, `.gitattributes`, file này, `docs/model_decisions.md`): chỉ R1 sửa, bằng PR nhỏ riêng. Cần thêm thư viện thì nhắn R1. `docs/model_report/model_report.pdf` và `model_report_en.pdf` cũng chỉ R1 commit: người khác build để xem thì không commit PDF.
 
 ## Cài đặt (mỗi người một lần)
 
