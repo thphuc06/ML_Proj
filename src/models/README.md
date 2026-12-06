@@ -33,7 +33,7 @@ python src/models/baseline.py                   # baseline lớp đa số trên 
 python src/models/hog_svm/train.py --subset all
 python src/models/cnn/train.py --subset main
 python src/models/clip_probe/train.py --config configs/models/clip_probe.yaml
-python -m pytest tests/test_eval.py
+python -m pytest tests                          # eval, plots, evaluate_test; không đọc dữ liệu test
 sh docs/model_report/make.sh en                 # bản tiếng Anh (bản nộp); bỏ en để build bản tiếng Việt. Git Bash, XeLaTeX
 ```
 
