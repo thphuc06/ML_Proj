@@ -2,6 +2,7 @@
 
 Cả nhóm chốt ngày 06/12/2026. Đây là bản cuối: ai làm khác thì báo nhóm trước. Chỉ R1 sửa file này, qua PR.
 Cách chạy, cấu trúc `runs/` và quy tắc test niêm phong: [src/models/README.md](../src/models/README.md).
+Kế hoạch đầy đủ (việc từng ngày của mỗi vai, quy ước, khung báo cáo, checklist nộp, rủi ro): [model_plan.md](model_plan.md).
 
 ## Phân vai
 

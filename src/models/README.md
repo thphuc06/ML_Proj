@@ -1,7 +1,7 @@
 # Giai đoạn mô hình
 
 Năm người làm song song, mỗi người chỉ sửa file của mình. Mọi lệnh chạy từ thư mục gốc của repo.
-Các quyết định cả nhóm đã chốt, mốc thời gian và việc của từng người: [docs/model_decisions.md](../../docs/model_decisions.md).
+Các quyết định cả nhóm đã chốt, mốc thời gian và việc của từng người: [docs/model_decisions.md](../../docs/model_decisions.md). Kế hoạch đầy đủ: [docs/model_plan.md](../../docs/model_plan.md).
 
 ## Phân vai
 
