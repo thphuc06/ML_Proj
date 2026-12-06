@@ -1,18 +1,19 @@
 # Giai đoạn mô hình
 
 Năm người làm song song, mỗi người chỉ sửa file của mình. Mọi lệnh chạy từ thư mục gốc của repo.
+Các quyết định cả nhóm đã chốt, mốc thời gian và việc của từng người: [docs/model_decisions.md](../../docs/model_decisions.md). Kế hoạch đầy đủ: [docs/model_plan.md](../../docs/model_plan.md).
 
 ## Phân vai
 
-| Vai | Phụ trách | File sở hữu |
-|---|---|---|
-| R1 | Dữ liệu, split, khung báo cáo | `src/models/{__init__,make_split,data}.py`, `data/splits/`, `docs/model_report/{main.tex,make.sh}`, `docs/model_report/sections/{01_dulieu,06_phantichloi,07_hanche}.tex` |
-| R2 | Đánh giá | `src/models/{eval,plots,runlog,baseline,evaluate_test}.py`, `tests/test_eval.py`, `notebooks/comparison_results.ipynb`, `runs/baseline/`, `docs/model_report/sections/05_ketqua.tex` |
-| R3 | HOG + SVM | `src/models/hog_svm/`, `configs/models/hog_svm.yaml`, `notebooks/hog_svm_results.ipynb`, `runs/hog_svm/`, `docs/model_report/sections/02_hog_svm.tex` |
-| R4 | ResNet-18 | `src/models/cnn/`, `configs/models/cnn.yaml`, `notebooks/cnn_results.ipynb`, `runs/cnn/`, `docs/model_report/sections/03_cnn.tex` |
-| R5 | CLIP + MLP | `src/models/clip_probe/`, `configs/models/clip_probe.yaml`, `notebooks/clip_probe_results.ipynb`, `runs/clip_probe/`, `docs/model_report/sections/04_clip.tex` |
+| Vai | Người | Phụ trách | File sở hữu |
+|---|---|---|---|
+| R1 | Phúc | Dữ liệu, split, khung báo cáo, phân tích lỗi | `src/models/{__init__,make_split,data,error_analysis}.py`, `tests/test_error_analysis.py`, `data/splits/`, `docs/model_report/{main.tex,main_en.tex,make.sh,references.bib}`, `docs/model_report/{sections,sections_en}/{01_dulieu,06_phantichloi,07_hanche}.tex` |
+| R2 | Học | Đánh giá | `src/models/{eval,plots,runlog,baseline,evaluate_test}.py`, `tests/test_eval.py`, `notebooks/comparison_results.ipynb`, `runs/baseline/`, `runs/test/`, `docs/model_report/{sections,sections_en}/05_ketqua.tex` |
+| R3 | Khải | HOG + SVM | `src/models/hog_svm/`, `configs/models/hog_svm.yaml`, `notebooks/hog_svm_results.ipynb`, `runs/hog_svm/`, `docs/model_report/{sections,sections_en}/02_hog_svm.tex` |
+| R4 | Minh | ResNet-18 | `src/models/cnn/`, `configs/models/cnn.yaml`, `notebooks/cnn_results.ipynb`, `runs/cnn/`, `docs/model_report/{sections,sections_en}/03_cnn.tex` |
+| R5 | Loan | CLIP + head | `src/models/clip_probe/`, `configs/models/clip_probe.yaml`, `notebooks/clip_probe_results.ipynb`, `runs/clip_probe/`, `docs/model_report/{sections,sections_en}/04_clip.tex` |
 
-File dùng chung (`requirements.txt`, `.gitignore`, `.gitattributes`, file này): báo nhóm trước khi sửa, sửa bằng PR nhỏ riêng.
+File dùng chung (`requirements.txt`, `.gitignore`, `.gitattributes`, file này, `docs/model_decisions.md`): chỉ R1 sửa, bằng PR nhỏ riêng. Cần thêm thư viện thì nhắn R1.
 
 ## Cài đặt (mỗi người một lần)
 
@@ -23,7 +24,7 @@ File dùng chung (`requirements.txt`, `.gitignore`, `.gitattributes`, file này)
 
 `.gitattributes` chỉ khai báo filter `nbstripout`; chưa chạy lệnh trên thì output (có thể chứa ảnh val/test) vẫn bị commit.
 
-Ảnh không có trong git: đặt ở `data/crops/` (cột `file` của split là đường dẫn tương đối tới đây). Có thể tạo sẵn bản thu nhỏ `data/crops_224/`, `data/crops_384/` với cùng cấu trúc con; `data.image_root(image_size)` sẽ dùng bản đó. Bản thu nhỏ phải đủ mọi ảnh. Bản torch CUDA cài riêng theo máy.
+Ảnh không có trong git: giải nén `crops_v1_trainval.zip` (Drive chung) vào `data/crops/` rồi chạy `python data/crops/check_md5_trainval.py` (cột `file` của split là đường dẫn tương đối tới `data/crops/`). Không tạo bản thu nhỏ `data/crops_224/`, `data/crops_384/`: nếu thư mục đó tồn tại, `data.image_root(image_size)` sẽ đọc nó thay cho ảnh gốc. Mỗi mô hình resize trong code. Bản torch CUDA cài riêng theo máy.
 
 ## Lệnh chạy
 
@@ -61,7 +62,8 @@ runs/<model>/
 │   ├── metrics_val.json        threshold và các chỉ số
 │   ├── learning_curves.pdf
 │   └── model.pt | head.pt | model.joblib
-└── frozen/                     bản sao của lượt được chọn (config.yaml, metrics_val.json, trọng số)
+├── frozen/                     bản sao của lượt được chọn, train_all (config.yaml, metrics_val.json, trọng số)
+└── frozen_main/                như trên, train_main (--subset main)
 ```
 
 Nên commit code trước khi chạy: `config.yaml` ghi `git_dirty: true` nếu còn thay đổi chưa commit. Bảng và cấu hình trong `runs/` được commit; trọng số thì không, nên gửi cho nhóm theo kênh khác.
