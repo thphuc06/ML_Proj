@@ -72,10 +72,10 @@ Nên commit code trước khi chạy: `config.yaml` ghi `git_dirty: true` nếu 
 
 - `load_split("test")` và `predict` trên ảnh test báo `PermissionError` nếu chưa đặt `TEST_UNSEALED=1`.
 - Không đặt biến này khi phát triển, tune hay vẽ hình. Không mở ảnh test để xem.
-- Chỉ mở một lần, sau khi nhóm đã đóng băng mọi mô hình vào `runs/<model>/frozen/`:
+- Chỉ mở một lần, sau khi nhóm đã đóng băng mọi mô hình vào `runs/<model>/frozen/` (train_all) và `runs/<model>/frozen_main/` (train_main). `subset` trong `config.yaml` phải khớp tên thư mục, nếu không script dừng trước khi đọc test:
 
 ```bash
-TEST_UNSEALED=1 python src/models/evaluate_test.py     # kết quả ở runs/test/
+TEST_UNSEALED=1 python src/models/evaluate_test.py     # kết quả ở runs/test/<model>/{all,main}/
 ```
 
 - Đã xem kết quả test thì không quay lại chỉnh mô hình.
