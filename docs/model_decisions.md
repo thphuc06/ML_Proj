@@ -54,8 +54,8 @@ Lab 03 (hạn 11/12) không giao cho Phúc và Học.
 
 | Người | Việc | File |
 |---|---|---|
-| Phúc | Gắn tag `data-v1`; tạo `references.bib`; dựng khung bản tiếng Anh `main_en.tex` và `sections_en/` | `docs/model_report/` |
-| Học | `evaluate_test.py` đọc cả `frozen/` và `frozen_main/`; `plot_learning_curves` nhận tên trục x (cho learning curve theo kích thước train); hình có nhãn tiếng Anh và tiếng Việt; tên mô hình CLIP theo head được chọn | `src/models/evaluate_test.py`, `src/models/plots.py` |
+| Phúc | Đã xong 06/12: tag `data-v1`; `references.bib`, khung bản tiếng Anh, mục 1 và nháp mục 7 (PR #9). Còn lại: điền bảng tiền xử lý từ R3–R5, phân tích lỗi sau 10/12 | `docs/model_report/` |
+| Học | Review và merge PR #8, #9, #10. PR #10 (Phúc làm, theo thỏa thuận) đã sửa `evaluate_test.py` đọc cả `frozen/` và `frozen_main/`, và `plots.py` có `lang="en"`, `x="train_size"`, màu cho CLIP + Logistic. Chạy baseline hai bản (`--subset all`, `--subset main`) | `src/models/evaluate_test.py`, `src/models/plots.py` |
 | Loan | Đổi `clip_model` sang `openai/clip-vit-base-patch16`; thêm lựa chọn head Logistic | `configs/models/clip_probe.yaml`, `src/models/clip_probe/` |
 | Khải | Thêm biến thể `SGDClassifier(loss="hinge")` bên cạnh SVC | `configs/models/hog_svm.yaml`, `src/models/hog_svm/` |
 | Chưa giao | Gắn mô hình được chọn vào `/api/predict` của `app/` để demo localhost (hiện trả 503). Chốt người làm sau 12/12 | `app/main.py` |

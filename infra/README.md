@@ -1,5 +1,7 @@
 # Server gán nhãn (Label Studio trên AWS)
 
+> **Server đã bị xóa ngày 06/12/2026** (EC2, ổ đĩa, Elastic IP, security group và key pair), vì nhóm chốt không deploy lên server. Trước khi xóa, toàn bộ `/srv/sidewalk` (trừ `.venv`, dữ liệu thô của Postgres, chứng chỉ Caddy và file `.env`) đã được tải về máy của R1 và kiểm tra md5 (8.555 file, 1,6 GB): bản dump database Label Studio cuối (`backups/ls_final_2026-12-06.sql.gz`), các bản backup hằng đêm, `infra/ls-data`, ảnh cắt, pano thô và metadata. Cần bản lưu này thì hỏi R1. Phần dưới giữ lại để tham khảo cách dựng lại.
+
 Thông tin riêng của server không nằm trong repo. Chúng ở 2 file cục bộ, đã bị `.gitignore` chặn:
 
 - `infra/.env.server`: mật khẩu Postgres, tài khoản admin, tên miền, `SECRET_KEY` (mẫu: `infra/.env.server.example`).
