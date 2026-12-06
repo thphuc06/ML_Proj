@@ -35,3 +35,5 @@ docs/model_report/build/
 # Internal check sheets hold val/test crops; only the train-only example grids are tracked
 docs/data_report/figures/*_sheet_*.jpg
 docs/data_report/figures/preview/
+# Draft builds of the model report; the final PDFs are added with git add -f when submitting
+docs/model_report/model_report*.pdf

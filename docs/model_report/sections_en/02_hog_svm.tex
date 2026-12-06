@@ -1,0 +1,35 @@
+% ==============================================================================
+% HOG + SVM  (owner: R3)
+% Vietnamese counterpart: sections/02_hog_svm.tex. This English file is the submitted edition.
+% ==============================================================================
+\section{HOG + SVM}
+\label{sec:hogsvm}
+
+% OUTLINE (write under each heading; keep the order so the three models can be compared)
+%
+% \subsection{Why this model}
+%
+% \subsection{Features and classifier}
+%
+% \subsection{Model-specific preprocessing}
+%   Greyscale, input size, HOG parameters, feature standardisation. No horizontal flip (the crop always looks to the right of the vehicle).
+%   Also fill this model's row of Table~\ref{tab:preprocess} in sections_en/01_dulieu.tex (ask R1).
+%
+% \subsection{Loss and optimiser}
+%   Hinge loss, C, class weights. Linear SVM trained with SGDClassifier(loss="hinge") per epoch; RBF SVC solved by its own QP solver (no gradient optimiser).
+%
+% \subsection{Hyperparameters and tuning}
+%   Table: parameter, values tried, value chosen (from runs/hog_svm/tuning_log.csv). Chosen on val only.
+%
+% \subsection{Learning curves}
+%   Figure: plot_learning_curves(..., lang="en"); loss, accuracy and macro-F1 on train and val; say whether
+%   the model underfits or overfits and why. Train has 27.7% blocked images and val 14.5%, so part of the
+%   train/val loss gap comes from the class balance.
+%   The RBF SVC has no epochs: plot its learning curve against training size (x="train_size") and say so.
+%
+% \subsection{Validation results, two train variants}
+%   train_all (--subset all) and train_main (--subset main): accuracy, P/R/F1 of the blocked class,
+%   macro-F1, PR-AUC, street bootstrap intervals, confusion matrix.
+%
+% \subsection{Errors}
+%   3 to 5 val images predicted wrongly: true label, prediction, score, likely cause. Credit images with \cc.
