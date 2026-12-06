@@ -33,7 +33,7 @@ python src/models/baseline.py                   # baseline lớp đa số trên 
 python src/models/hog_svm/train.py --subset all
 python src/models/cnn/train.py --subset main
 python src/models/clip_probe/train.py --config configs/models/clip_probe.yaml
-python -m pytest tests/test_eval.py
+python -m pytest tests                          # eval, plots, evaluate_test; không đọc dữ liệu test
 sh docs/model_report/make.sh                    # Git Bash, XeLaTeX
 ```
 
@@ -70,10 +70,10 @@ Nên commit code trước khi chạy: `config.yaml` ghi `git_dirty: true` nếu 
 
 - `load_split("test")` và `predict` trên ảnh test báo `PermissionError` nếu chưa đặt `TEST_UNSEALED=1`.
 - Không đặt biến này khi phát triển, tune hay vẽ hình. Không mở ảnh test để xem.
-- Chỉ mở một lần, sau khi nhóm đã đóng băng mọi mô hình vào `runs/<model>/frozen/`:
+- Chỉ mở một lần, sau khi nhóm đã đóng băng mọi mô hình vào `runs/<model>/frozen/` (train_all) và `runs/<model>/frozen_main/` (train_main). `subset` trong `config.yaml` phải khớp tên thư mục, nếu không script dừng trước khi đọc test:
 
 ```bash
-TEST_UNSEALED=1 python src/models/evaluate_test.py     # kết quả ở runs/test/
+TEST_UNSEALED=1 python src/models/evaluate_test.py     # kết quả ở runs/test/<model>/{all,main}/
 ```
 
 - Đã xem kết quả test thì không quay lại chỉnh mô hình.
