@@ -7,7 +7,7 @@ Các quyết định cả nhóm đã chốt, mốc thời gian và việc của 
 
 | Vai | Người | Phụ trách | File sở hữu |
 |---|---|---|---|
-| R1 | Phúc | Dữ liệu, split, khung báo cáo | `src/models/{__init__,make_split,data}.py`, `data/splits/`, `docs/model_report/{main.tex,main_en.tex,make.sh,references.bib}`, `docs/model_report/{sections,sections_en}/{01_dulieu,06_phantichloi,07_hanche}.tex` |
+| R1 | Phúc | Dữ liệu, split, khung báo cáo, phân tích lỗi | `src/models/{__init__,make_split,data,error_analysis}.py`, `tests/test_error_analysis.py`, `data/splits/`, `docs/model_report/{main.tex,main_en.tex,make.sh,references.bib}`, `docs/model_report/{sections,sections_en}/{01_dulieu,06_phantichloi,07_hanche}.tex` |
 | R2 | Học | Đánh giá | `src/models/{eval,plots,runlog,baseline,evaluate_test}.py`, `tests/test_eval.py`, `notebooks/comparison_results.ipynb`, `runs/baseline/`, `runs/test/`, `docs/model_report/{sections,sections_en}/05_ketqua.tex` |
 | R3 | Khải | HOG + SVM | `src/models/hog_svm/`, `configs/models/hog_svm.yaml`, `notebooks/hog_svm_results.ipynb`, `runs/hog_svm/`, `docs/model_report/{sections,sections_en}/02_hog_svm.tex` |
 | R4 | Minh | ResNet-18 | `src/models/cnn/`, `configs/models/cnn.yaml`, `notebooks/cnn_results.ipynb`, `runs/cnn/`, `docs/model_report/{sections,sections_en}/03_cnn.tex` |

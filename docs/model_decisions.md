@@ -54,7 +54,7 @@ Lab 03 (hạn 11/12) không giao cho Phúc và Học.
 
 | Người | Việc | File |
 |---|---|---|
-| Phúc | Đã xong 06/12: tag `data-v1`; `references.bib`, khung bản tiếng Anh, mục 1 và nháp mục 7 (PR #9). Còn lại: điền bảng tiền xử lý từ R3–R5, phân tích lỗi sau 10/12 | `docs/model_report/` |
+| Phúc | Đã xong 06/12: tag `data-v1`; `references.bib`, khung bản tiếng Anh, mục Giới thiệu, mục 1, phương pháp mục 6, nháp mục 7, script `src/models/error_analysis.py` (PR #9). Còn lại: điền bảng tiền xử lý từ R3–R5; sau 10/12 chạy phân tích lỗi trên test, viết số liệu mục 6 và hoàn thiện mục 7 | `docs/model_report/` |
 | Học | Review và merge PR #8, #9, #10. PR #10 (Phúc làm, theo thỏa thuận) đã sửa `evaluate_test.py` đọc cả `frozen/` và `frozen_main/`, và `plots.py` có `lang="en"`, `x="train_size"`, màu cho CLIP + Logistic. Chạy baseline hai bản (`--subset all`, `--subset main`) | `src/models/evaluate_test.py`, `src/models/plots.py` |
 | Loan | Đổi `clip_model` sang `openai/clip-vit-base-patch16`; thêm lựa chọn head Logistic | `configs/models/clip_probe.yaml`, `src/models/clip_probe/` |
 | Khải | Thêm biến thể `SGDClassifier(loss="hinge")` bên cạnh SVC | `configs/models/hog_svm.yaml`, `src/models/hog_svm/` |
