@@ -1,0 +1,20 @@
+% ==============================================================================
+% INTRODUCTION  (owner: R1)
+% Vietnamese counterpart: sections/00_gioithieu.tex.
+% ==============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+In Ho Chi Minh City, many sidewalks still exist but no longer work as a walking route: parked motorbikes, goods, café tables and chairs or barriers cut the path and push pedestrians into the roadway. The problem can return after each enforcement round, so a single inspection does not describe later conditions. The project builds a screening tool for street images: a model flags images whose path is blocked, and a survey team reviews the image and its metadata before choosing locations for field inspection. The tool only helps set priorities; it does not replace on-site inspection or make legal determinations.
+
+\paragraph{Task.} For each crop looking at the sidewalk to the right of the vehicle, the model predicts one of two labels: \lab{1 = Blocked} (the sidewalk in the image leaves no passage for pedestrians) or \lab{0 = Passable}. Blocked is the rare class and the one the tool must find, so the primary metric is macro-F1 and the recall of this class is discussed separately.
+
+\paragraph{Main question.} Which model classifies best on streets \emph{that are not in the training data}, and by how much does it beat a baseline that always predicts the majority class? Following the proposal, the team compares three model families, each answering a different question:
+\begin{itemize}
+  \item \textbf{HOG + SVM}~\cite{dalal2005hog,cortes1995svm}: how far hand-crafted features go;
+  \item \textbf{ResNet-18}~\cite{he2016resnet} fine-tuned from ImageNet~\cite{deng2009imagenet}: whether end-to-end learning on local data is enough;
+  \item \textbf{CLIP}~\cite{radford2021clip} with a frozen encoder and a small classifier head: how much transfer from large-scale pre-training helps.
+\end{itemize}
+A secondary question is whether the enrichment images added to train (mostly blocked, and from a different domain than the main set) help. Each model is therefore trained on two data variants (Section~\ref{sec:data}).
+
+\paragraph{Outline.} Section~\ref{sec:data} describes the frozen data and the evaluation protocol; Sections~\ref{sec:hogsvm}--\ref{sec:clip} present the models; Section~\ref{sec:results} compares the results; Section~\ref{sec:errors} analyses errors; Section~\ref{sec:limits} states the limitations. Background, evidence and system design are in the proposal; data collection, labelling and analysis are in the data report. This report does not repeat them.

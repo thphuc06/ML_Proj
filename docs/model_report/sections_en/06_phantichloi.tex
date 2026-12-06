@@ -1,11 +1,25 @@
 % ==============================================================================
-% ERROR ANALYSIS  (owner: R1; brightness check: R3)
-% Vietnamese counterpart: sections/06_phantichloi.tex. This English file is the submitted edition.
+% ERROR ANALYSIS  (owner: R1; brightness shortcut check: R3)
+% Vietnamese counterpart: sections/06_phantichloi.tex.
+% Numbers and figures come from: TEST_UNSEALED=1 python src/models/error_analysis.py --split test --variant all
+% (add --variant main if needed); output in runs/error_analysis/test_<variant>/. Run only after the one-off test run (10/12).
 % ==============================================================================
 \section{Error analysis}
 \label{sec:errors}
 
-% - Images that several models get wrong, and images only one model gets wrong.
-% - Errors by street, by obstacle type and by brightness; give the number of images in each group.
-% - Example images must not show readable faces or licence plates; credit them with \cc.
-% - Test analysis is never used to go back and adjust a model. Doubtful test labels are only reported.
+This section uses the test predictions of the frozen models at the thresholds chosen on val, and only re-reads the saved prediction files; no model is re-run or changed after its errors are seen. Errors are grouped in four ways:
+\begin{itemize}
+  \item \textbf{Number of models wrong} on an image: images all three models get wrong are usually hard cases or doubtful labels; images only one model gets wrong show that model's own weakness.
+  \item \textbf{By street}: test has only 4 streets, so one street can dominate the overall result.
+  \item \textbf{By brightness}: mean grey level of the image, in four quartile groups. Blocked images are darker than passable ones (see the data report), so a model may rely on brightness rather than on the obstacles; this shortcut check is reported in Section~\ref{sec:hogsvm}.
+  \item \textbf{By obstacle type} on blocked images, from the obstacle tags chosen by the annotators.
+\end{itemize}
+Example images are taken from those that several models get wrong. Images shown in the report reveal no faces or licence plates (checked by eye and blurred where needed) and are credited \cc. Test images that seem mislabelled are only reported here; test labels are not changed.
+
+% TODO (10--11/12):
+% - Table: images by number of models wrong (by_count.csv) and images only one model gets wrong (single_model.csv).
+% - Table: errors by street (by_street.csv) and by brightness group (by_brightness.csv).
+% - Table: missed blocked images by obstacle type (by_obstacle.csv, column obstacle_en).
+% - Figure: 4--6 typical errors picked from sheet_fn.jpg and sheet_fp.jpg, grouped by error type
+%   (vehicles beside a clear path, narrow path, occlusion, hard viewpoint, dark image), each with a hypothesis.
+% - Closing paragraph: error types shared by all three models and where they differ.
