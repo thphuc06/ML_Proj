@@ -1,0 +1,63 @@
+% ==============================================================================
+% DATA AND EVALUATION  (owner: R1)
+% Vietnamese counterpart: sections/01_dulieu.tex. Change numbers in both files.
+% ==============================================================================
+\section{Data and evaluation}
+\label{sec:data}
+
+Each image is a $640\times640$ crop looking to the right of the vehicle, taken from 360° Mapillary images~\cite{mapillary2024intro} (\cc). Collection, labelling, adjudication and exploratory analysis are covered in the data report; this section only describes the data used in the modelling stage.
+
+\subsection{Frozen dataset}
+
+Every model reads the same table, \f{data/splits/split_v1.csv} (Git tag \texttt{data-v1}; the full md5 is in \f{split_v1.md5} and in each run's \f{config.yaml}), and the same image set, \texttt{crops\_v1}: the original crops from the labelling server, checked against the md5 list \f{data/splits/crops_v1_md5.csv}. Images labelled ``Insufficient information'' (\lab{I}) are excluded. Table~\ref{tab:split} gives the size of each split.
+
+\begin{table}[htbp]\centering
+\caption{Images in split v1 (unit: images)}\label{tab:split}
+\small
+\begin{tabular}{lrrrrcc}
+\toprule
+ & & & & & \multicolumn{2}{c}{Images / blocked} \\
+\cmidrule(lr){6-7}
+Split & Streets & Images & Blocked & Share & Main set & Enrichment \\
+\midrule
+Train & 85 & 2,509 & 695 & 27.7\% & 1,114 / 118 & 1,395 / 577 \\
+Val   & 3  & 242   & 35  & 14.5\% & 242 / 35    & -- \\
+Test  & 4  & 459   & 47  & 10.2\% & 459 / 47    & -- \\
+\midrule
+Total & 92 & 3,210 & 777 & 24.2\% & 1,815 / 200 & 1,395 / 577 \\
+\bottomrule
+\end{tabular}
+\note{the main set holds the naturally sampled images and the pilot images (train only); enrichment images are extra train images selected to raise the number of blocked examples (see the data report).}
+\end{table}
+
+\paragraph{Split ratios.} Images are split by street: all images of a street belong to one split, so that val and test measure generalisation to unseen streets. The ratios therefore follow from the number of images per street rather than being chosen in advance: 78/8/14 (train/val/test, \%) including enrichment images and 61/13/25 for the main set alone. Val and test keep the natural class balance (10--15\% blocked) so that the metrics reflect the intended use; only train is enriched with blocked images.
+
+\paragraph{Train images close to val/test.} 47 train images lie within 40~m of a val or test image. Two images this close show almost the same scene, so keeping them would make val and test results look better than they are. All 47 were removed from train; val and test are unchanged. Only 19 of them had a 0/1 label (2 blocked), so train lost less than 1\% of its usable images.
+
+\paragraph{Two train variants.} 83\% of the blocked train images come from enrichment, and enrichment images differ in domain from the main set. Each model is therefore trained twice: \textbf{train\_all} (2,509 images, 695 blocked) and \textbf{train\_main} (main set only, 1,114 images, 118 blocked). Both variants share val and test.
+
+\subsection{Model-specific preprocessing}
+
+No model flips images horizontally: by construction the sidewalk is always on the right of the crop, so a flipped image shows a scene that does not occur in the data. Each model resizes from the original crops in its own code, both in training and at prediction time. Table~\ref{tab:preprocess} summarises the model-specific steps.
+
+\begin{table}[htbp]\centering
+\caption{Model-specific preprocessing}\label{tab:preprocess}
+\begin{tabular}{llll}
+\toprule
+Model & Input size & Colour and normalisation & Augmentation (train only) \\
+\midrule
+HOG + SVM & \textit{(R3)} & \textit{(R3)} & \textit{(R3)} \\
+ResNet-18 & \textit{(R4)} & \textit{(R4)} & \textit{(R4)} \\
+CLIP & \textit{(R5)} & \textit{(R5)} & \textit{(R5)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Metrics and evaluation protocol}
+
+\begin{itemize}
+  \item \textbf{The primary metric} is macro-F1 (the mean of the two class F1 scores). Precision, recall and F1 of the blocked class, PR-AUC (average precision) and accuracy are reported alongside. Accuracy alone is misleading: always predicting ``Passable'' already reaches 85.5\% on val and 89.8\% on test.
+  \item \textbf{The decision threshold} is chosen on val as the one with the highest macro-F1 and is then kept fixed for test. The model used in the demo is also chosen by val macro-F1.
+  \item \textbf{95\% confidence intervals} come from a street-level bootstrap~\cite{efron1993bootstrap} (1,000 resamples of streets), because images from the same street are not independent. Differences between two models use a paired bootstrap, with both models evaluated on the same street resamples. Val has only 3 streets and test 4, so these intervals are wide.
+  \item \textbf{The test set is sealed:} the code refuses to load it until the final evaluation. Test is run once, after every model has been frozen, and its results are not used to adjust any model.
+\end{itemize}

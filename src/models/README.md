@@ -34,8 +34,8 @@ python src/models/baseline.py                   # baseline lớp đa số trên 
 python src/models/hog_svm/train.py --subset all
 python src/models/cnn/train.py --subset main
 python src/models/clip_probe/train.py --config configs/models/clip_probe.yaml
-python -m pytest tests/test_eval.py
-sh docs/model_report/make.sh                    # Git Bash, XeLaTeX
+python -m pytest tests                          # eval, plots, evaluate_test; không đọc dữ liệu test
+sh docs/model_report/make.sh en                 # bản tiếng Anh (bản nộp); bỏ en để build bản tiếng Việt. Git Bash, XeLaTeX
 ```
 
 Ba file `train.py` hiện là khung: phần riêng của mô hình nằm trong `fit()` và đang `raise NotImplementedError` (sau khi đã tạo thư mục lượt chạy; xóa thư mục thừa đó đi). `fit()` chỉ cần trả về điểm số cho các ảnh val; phần chọn ngưỡng, lưu dự đoán, chỉ số và vẽ learning curve đã có sẵn.

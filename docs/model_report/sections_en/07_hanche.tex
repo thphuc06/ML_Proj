@@ -1,0 +1,23 @@
+% ==============================================================================
+% LIMITATIONS AND FUTURE WORK  (owner: R1)
+% Vietnamese counterpart: sections/07_hanche.tex.
+% Draft: items that depend on results (TODO) are added after the test run on 10/12.
+% ==============================================================================
+\section{Limitations and future work}
+\label{sec:limits}
+
+\subsection{Limitations}
+
+\begin{itemize}
+  \item \textbf{Label noise.} Where ``blocked'' begins is hard to decide even for people: Cohen's $\kappa$ between two annotators of the same image is about 0.6 (test 0.60, val 0.64, train cross-labelling 0.61). No model can be trusted to go far beyond this level of agreement.
+  \item \textbf{Enrichment images have a single annotator.} 61 doubtful enrichment images were not cross-checked and keep their original labels. Enrichment images were picked by a scoring model and differ in domain from the main set, yet 83\% of the blocked train images come from them.
+  \item \textbf{Small val and test sets.} Val has 35 blocked images from 3 streets and test 47 from 4 streets. The confidence intervals are wide, so small differences between models do not show that one model is better. A small val set also makes hyperparameter selection prone to fitting val; the team limited the number of tuning trials for this reason.
+  \item \textbf{No own photographs.} The proposal planned at least 100 photographs taken by the team; this was dropped for lack of time to photograph and label them. This is a change from the proposal.
+  \item \textbf{Data scope.} One image source (vehicle-mounted 360° Mapillary images, 2023--2024), one area of Ho Chi Minh City, daytime images only (night images were filtered out) and only the right-hand side of the vehicle.
+  % TODO (after 10/12): whether models rely on brightness (R3's check); val--test gap; recurring error types.
+\end{itemize}
+
+\subsection{Future work}
+
+% TODO (after 10/12): write from the results. Ideas: cross-check all enrichment images; add streets to val/test;
+% add own photographs; connect the chosen model to the demo application (localhost).

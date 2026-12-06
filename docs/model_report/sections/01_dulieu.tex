@@ -1,12 +1,63 @@
 % ==============================================================================
 % DỮ LIỆU VÀ CÁCH ĐÁNH GIÁ  (phụ trách: R1)
+% Bản tiếng Anh tương ứng: sections_en/01_dulieu.tex (bản nộp). Sửa số liệu thì sửa cả hai.
 % ==============================================================================
 \section{Dữ liệu và cách đánh giá}
 \label{sec:data}
 
-% KHÔNG lặp lại EDA: chỉ dẫn tới báo cáo về dữ liệu (../data_report/data_report.pdf).
-% Chỉ viết những gì giai đoạn mô hình cần:
-%   - split đã đóng băng (data/splits/split_v1.csv, md5), số ảnh và số ảnh Bị chặn mỗi tập;
-%   - ảnh train gần giao lộ với val/test đã loại (dưới 40 m);
-%   - hai biến thể train (all, main);
-%   - chỉ số, cách chọn ngưỡng trên val, bootstrap theo đường, test niêm phong và chỉ mở một lần.
+Mỗi ảnh là ảnh cắt $640\times640$ nhìn sang phía phải xe, lấy từ ảnh 360° trên Mapillary~\cite{mapillary2024intro} (\cc). Cách thu thập, gán nhãn, phân xử và phân tích khám phá đã trình bày trong báo cáo về dữ liệu; mục này chỉ nêu phần dữ liệu mà giai đoạn mô hình dùng.
+
+\subsection{Tập dữ liệu đã đóng băng}
+
+Mọi mô hình đọc cùng một bảng \f{data/splits/split_v1.csv} (tag Git \texttt{data-v1}; md5 đầy đủ ghi trong \f{split_v1.md5} và trong \f{config.yaml} của mỗi lượt chạy) và cùng một bộ ảnh \texttt{crops\_v1}: bản ảnh cắt gốc trên server gán nhãn, kiểm tra bằng danh sách md5 \f{data/splits/crops_v1_md5.csv}. Ảnh có nhãn ``Không đủ thông tin'' (\lab{I}) bị loại. Bảng~\ref{tab:split} cho số ảnh của từng tập.
+
+\begin{table}[htbp]\centering
+\caption{Số ảnh của split v1 (đơn vị: ảnh)}\label{tab:split}
+\small
+\begin{tabular}{lrrrrcc}
+\toprule
+ & & & & & \multicolumn{2}{c}{Ảnh / Bị chặn} \\
+\cmidrule(lr){6-7}
+Tập & Đường & Ảnh & Bị chặn & Tỷ lệ & Bộ chính & Ảnh bơm \\
+\midrule
+Train & 85 & 2.509 & 695 & 27,7\% & 1.114 / 118 & 1.395 / 577 \\
+Val   & 3  & 242   & 35  & 14,5\% & 242 / 35    & -- \\
+Test  & 4  & 459   & 47  & 10,2\% & 459 / 47    & -- \\
+\midrule
+Tổng  & 92 & 3.210 & 777 & 24,2\% & 1.815 / 200 & 1.395 / 577 \\
+\bottomrule
+\end{tabular}
+\note{bộ chính gồm ảnh lấy mẫu tự nhiên theo đường và ảnh pilot (chỉ ở train); ảnh bơm là ảnh train thêm, được chọn để tăng số ảnh Bị chặn (xem báo cáo về dữ liệu).}
+\end{table}
+
+\paragraph{Tỷ lệ chia.} Ảnh được chia theo đường: mọi ảnh của một đường thuộc cùng một tập, để val và test đo khả năng tổng quát hóa sang đường chưa thấy. Vì vậy tỷ lệ là hệ quả của số ảnh trên từng đường, không chọn trước: 78/8/14 (train/val/test, \%) khi tính cả ảnh bơm, và 61/13/25 khi chỉ tính bộ chính. Val và test giữ nguyên phân bố tự nhiên (10--15\% ảnh Bị chặn) để chỉ số phản ánh đúng điều kiện sử dụng; chỉ train được bơm thêm ảnh Bị chặn.
+
+\paragraph{Loại ảnh train gần val/test.} 47 ảnh train nằm cách một ảnh val hoặc test dưới 40~m. Hai ảnh gần nhau như vậy gần như chụp cùng một cảnh, nên giữ lại sẽ làm kết quả val/test tốt hơn thực tế. Cả 47 ảnh bị loại khỏi train; val và test không đổi. Trong số đó chỉ 19 ảnh có nhãn 0/1 (2 ảnh Bị chặn), nên train mất chưa tới 1\% số ảnh dùng được.
+
+\paragraph{Hai biến thể train.} 83\% ảnh Bị chặn của train là ảnh bơm, và ảnh bơm khác miền với bộ chính. Mỗi mô hình vì vậy được huấn luyện hai lần: \textbf{train\_all} (2.509 ảnh, 695 Bị chặn) và \textbf{train\_main} (chỉ bộ chính, 1.114 ảnh, 118 Bị chặn). Hai biến thể dùng chung val và test.
+
+\subsection{Tiền xử lý theo mô hình}
+
+Không mô hình nào lật ảnh ngang: theo quy tắc cắt, vỉa hè luôn nằm bên phải ảnh, nên ảnh lật là cảnh không có trong dữ liệu thật. Mỗi mô hình tự resize trong code từ ảnh gốc, cả lúc huấn luyện và lúc dự đoán. Bảng~\ref{tab:preprocess} tóm tắt phần riêng của từng mô hình.
+
+\begin{table}[htbp]\centering
+\caption{Tiền xử lý riêng của từng mô hình}\label{tab:preprocess}
+\begin{tabular}{llll}
+\toprule
+Mô hình & Kích thước & Màu và chuẩn hóa & Tăng cường (chỉ train) \\
+\midrule
+HOG + SVM & \textit{(R3 điền)} & \textit{(R3 điền)} & \textit{(R3 điền)} \\
+ResNet-18 & \textit{(R4 điền)} & \textit{(R4 điền)} & \textit{(R4 điền)} \\
+CLIP & \textit{(R5 điền)} & \textit{(R5 điền)} & \textit{(R5 điền)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Chỉ số và cách đánh giá}
+
+\begin{itemize}
+  \item \textbf{Chỉ số chính} là macro-F1 (trung bình F1 của hai lớp). Báo kèm precision, recall, F1 của lớp Bị chặn, PR-AUC (average precision) và accuracy. Accuracy đơn lẻ dễ gây hiểu nhầm: luôn đoán ``Còn lối đi'' đã đạt 85,5\% trên val và 89,8\% trên test.
+  \item \textbf{Ngưỡng quyết định} được chọn trên val, là ngưỡng cho macro-F1 cao nhất, rồi giữ nguyên cho test. Mô hình dùng cho bản demo cũng được chọn theo macro-F1 trên val.
+  \item \textbf{Khoảng tin cậy 95\%} tính bằng bootstrap theo đường~\cite{efron1993bootstrap} (1.000 lần lấy mẫu lại các đường), vì các ảnh trên cùng một đường không độc lập. Chênh lệch giữa hai mô hình dùng bootstrap ghép cặp: hai mô hình được đánh giá trên cùng các mẫu đường. Val chỉ có 3 đường và test 4 đường, nên các khoảng này rộng.
+  \item \textbf{Test được niêm phong:} code từ chối đọc tập test cho tới bước đánh giá cuối. Test chỉ chạy một lần, sau khi mọi mô hình đã đóng băng; kết quả test không dùng để chỉnh lại mô hình.
+\end{itemize}

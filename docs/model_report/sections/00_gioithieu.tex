@@ -1,0 +1,20 @@
+% ==============================================================================
+% GIỚI THIỆU BÀI TOÁN  (phụ trách: R1)
+% Bản tiếng Anh tương ứng: sections_en/00_gioithieu.tex (bản nộp).
+% ==============================================================================
+\section{Giới thiệu bài toán}
+\label{sec:intro}
+
+Ở TP.HCM, nhiều đoạn vỉa hè vẫn còn nhưng không còn là lối đi: xe máy đậu, hàng hóa, bàn ghế quán hay rào chắn cắt ngang đường đi, khiến người đi bộ phải bước xuống lòng đường. Tình trạng này có thể quay lại sau mỗi đợt xử lý, nên một lần kiểm tra không mô tả được những lần sau. Dự án xây dựng một công cụ sàng lọc ảnh đường phố: mô hình đánh dấu những ảnh có lối đi bị chặn để đội khảo sát xem lại ảnh và thông tin đi kèm trước khi chọn điểm cần kiểm tra thực địa. Công cụ chỉ hỗ trợ ưu tiên, không thay cho kiểm tra tại chỗ và không đưa ra kết luận pháp lý.
+
+\paragraph{Bài toán.} Với mỗi ảnh cắt nhìn sang vỉa hè bên phải xe, mô hình dự đoán một trong hai nhãn: \lab{1 = Bị chặn} (vỉa hè trong ảnh không còn lối đi cho người đi bộ) hoặc \lab{0 = Còn lối đi}. Lớp Bị chặn là lớp hiếm và là lớp cần tìm, nên chỉ số chính là macro-F1 và recall của lớp này được bàn riêng.
+
+\paragraph{Câu hỏi chính.} Mô hình nào phân loại tốt nhất trên những đường \emph{không có trong dữ liệu huấn luyện}, và tốt hơn baseline luôn đoán lớp đa số bao nhiêu? Theo đề cương, nhóm so sánh ba họ mô hình, mỗi họ trả lời một câu hỏi khác nhau:
+\begin{itemize}
+  \item \textbf{HOG + SVM}~\cite{dalal2005hog,cortes1995svm}: đặc trưng thiết kế thủ công đi được bao xa;
+  \item \textbf{ResNet-18}~\cite{he2016resnet} tinh chỉnh từ ImageNet~\cite{deng2009imagenet}: học đầu-cuối trên dữ liệu địa phương có đủ không;
+  \item \textbf{CLIP}~\cite{radford2021clip} với bộ mã hóa đóng băng và một đầu phân loại nhỏ: chuyển giao từ mô hình huấn luyện trước trên dữ liệu lớn giúp được bao nhiêu.
+\end{itemize}
+Câu hỏi phụ: ảnh bơm thêm vào train (chủ yếu là ảnh Bị chặn, khác miền với bộ chính) có giúp mô hình không. Mỗi mô hình vì vậy được huấn luyện với hai biến thể dữ liệu (mục~\ref{sec:data}).
+
+\paragraph{Bố cục.} Mục~\ref{sec:data} nêu dữ liệu đã đóng băng và cách đánh giá; các mục~\ref{sec:hogsvm}--\ref{sec:clip} trình bày từng mô hình; mục~\ref{sec:results} so sánh kết quả; mục~\ref{sec:errors} phân tích lỗi; mục~\ref{sec:limits} nêu hạn chế. Bối cảnh, bằng chứng và thiết kế hệ thống nằm trong đề cương; cách thu thập, gán nhãn và phân tích dữ liệu nằm trong báo cáo về dữ liệu. Báo cáo này không nhắc lại các phần đó.

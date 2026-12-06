@@ -1,9 +1,23 @@
 % ==============================================================================
 % HẠN CHẾ VÀ HƯỚNG PHÁT TRIỂN  (phụ trách: R1)
+% Bản tiếng Anh tương ứng: sections_en/07_hanche.tex (bản nộp).
+% Bản nháp: các ý phụ thuộc kết quả (TODO) bổ sung sau khi chạy test ngày 10/12.
 % ==============================================================================
 \section{Hạn chế và hướng phát triển}
 \label{sec:limits}
 
-% - Số ảnh Bị chặn ở val/test ít; val chỉ 3 đường, test 4 đường nên khoảng tin cậy rất thô.
-% - Độ đồng thuận của người gán nhãn (xem báo cáo về dữ liệu).
-% - Phạm vi: một nguồn ảnh (Mapillary 360, chụp từ xe), một khu vực của TP.HCM.
+\subsection{Hạn chế}
+
+\begin{itemize}
+  \item \textbf{Nhãn có nhiễu.} Ranh giới ``Bị chặn'' khó xác định ngay cả với người: Cohen's $\kappa$ giữa hai người gán cùng ảnh khoảng 0,6 (test 0,60, val 0,64, train gán chéo 0,61). Mô hình không thể vượt xa mức đồng thuận này một cách đáng tin.
+  \item \textbf{Ảnh bơm chỉ có một người gán.} 61 ảnh bơm bị nghi ngờ chưa được kiểm tra chéo và giữ nhãn gốc. Ảnh bơm được chọn bằng một bộ chấm điểm nên khác miền với bộ chính, mà 83\% ảnh Bị chặn của train lại đến từ ảnh bơm.
+  \item \textbf{Val và test nhỏ.} Val có 35 ảnh Bị chặn trên 3 đường, test có 47 ảnh trên 4 đường. Khoảng tin cậy rộng, nên chênh lệch nhỏ giữa các mô hình không đủ để kết luận mô hình nào tốt hơn. Val nhỏ cũng làm việc chọn siêu tham số dễ khớp nhầm vào val; nhóm giới hạn số lần tinh chỉnh vì lý do này.
+  \item \textbf{Bỏ ảnh tự chụp.} Đề cương dự kiến ít nhất 100 ảnh do nhóm tự chụp; phần này đã bỏ vì không đủ thời gian chụp và gán nhãn. Đây là thay đổi so với đề cương.
+  \item \textbf{Phạm vi dữ liệu.} Một nguồn ảnh (ảnh 360° Mapillary, chụp từ xe, 2023--2024), một khu vực của TP.HCM, chỉ ảnh ban ngày (ảnh đêm đã lọc) và chỉ phía phải xe.
+  % TODO (sau 10/12): mô hình có dựa vào độ sáng không (kết quả của R3); chênh lệch val--test; lỗi lặp lại theo loại cảnh.
+\end{itemize}
+
+\subsection{Hướng phát triển}
+
+% TODO (sau 10/12): viết theo kết quả. Gợi ý: kiểm tra chéo toàn bộ ảnh bơm; thêm đường cho val/test;
+% thêm ảnh tự chụp; gắn mô hình đã chọn vào ứng dụng demo (localhost).

@@ -1,9 +1,25 @@
 % ==============================================================================
-% PHÂN TÍCH LỖI  (phụ trách: R1)
+% PHÂN TÍCH LỖI  (phụ trách: R1; kiểm tra lối tắt độ sáng: R3)
+% Bản tiếng Anh tương ứng: sections_en/06_phantichloi.tex (bản nộp).
+% Số liệu và hình sinh bằng: TEST_UNSEALED=1 python src/models/error_analysis.py --split test --variant all
+% (thêm --variant main nếu cần); kết quả ở runs/error_analysis/test_<variant>/. Chỉ chạy sau lần chạy test duy nhất (10/12).
 % ==============================================================================
 \section{Phân tích lỗi}
 \label{sec:errors}
 
-% - Các ảnh nhiều mô hình cùng sai, và ảnh chỉ một mô hình sai.
-% - Lỗi theo đường, theo loại vật cản, theo độ sáng; ghi rõ số ảnh của mỗi nhóm.
-% - Không dùng phân tích trên test để quay lại chỉnh mô hình.
+Mục này dùng dự đoán trên test của các mô hình đã đóng băng, ở ngưỡng chọn trên val, và chỉ đọc lại các file dự đoán đã lưu; không mô hình nào được chạy lại hay chỉnh sửa sau khi xem lỗi. Lỗi được nhóm theo bốn cách:
+\begin{itemize}
+  \item \textbf{Số mô hình cùng sai} trên một ảnh: ảnh cả ba mô hình cùng sai thường là ca khó hoặc nhãn đáng ngờ; ảnh chỉ một mô hình sai cho thấy điểm yếu riêng của mô hình đó.
+  \item \textbf{Theo đường}: test chỉ có 4 đường, nên một đường có thể chi phối kết quả chung.
+  \item \textbf{Theo độ sáng}: độ sáng trung bình ảnh xám, chia bốn nhóm theo phân vị. Ảnh Bị chặn tối hơn ảnh Còn lối đi (xem báo cáo về dữ liệu), nên mô hình có thể dựa vào độ sáng thay vì vật cản; phần kiểm tra lối tắt này do mục~\ref{sec:hogsvm} trình bày.
+  \item \textbf{Theo loại vật cản} trên ảnh Bị chặn, theo thẻ vật cản người gán đã chọn.
+\end{itemize}
+Ảnh ví dụ được chọn từ các ảnh nhiều mô hình cùng sai. Ảnh đưa vào báo cáo không để lộ mặt người hay biển số (đã kiểm tra bằng mắt và làm mờ nếu cần) và ghi \cc. Ảnh test nghi bị gán nhãn sai chỉ được ghi nhận ở đây; nhãn test không bị sửa.
+
+% TODO (10--11/12):
+% - Bảng: số ảnh theo số mô hình cùng sai (by_count.csv) và ảnh chỉ một mô hình sai (single_model.csv).
+% - Bảng: lỗi theo đường (by_street.csv) và theo nhóm độ sáng (by_brightness.csv).
+% - Bảng: ảnh Bị chặn bị bỏ sót theo loại vật cản (by_obstacle.csv, cột obstacle cho bản tiếng Việt).
+% - Hình: 4--6 ảnh sai tiêu biểu chọn từ sheet_fn.jpg và sheet_fp.jpg, xếp theo loại lỗi
+%   (xe cạnh lối đi còn trống, lối hẹp, bị che, góc nhìn khó, ảnh tối), mỗi ảnh một giả thuyết vì sao sai.
+% - Đoạn kết: các loại lỗi chung của cả ba mô hình và điểm khác giữa chúng.
