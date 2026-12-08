@@ -1,31 +1,218 @@
 % ==============================================================================
 % RESNET-18  (phụ trách: R4)
+% Bản tiếng Anh tương ứng: sections_en/03_cnn.tex (bản nộp). Sửa số liệu thì sửa cả hai.
+% Mọi số lấy từ các lượt chạy đã đóng băng và nhật ký tinh chỉnh của ResNet-18 (chỉ tập val); hình do notebook
+% kết quả ResNet-18 tạo ra.
 % ==============================================================================
 \section{ResNet-18}
 \label{sec:cnn}
 
-% DÀN Ý (viết dưới mỗi mục, giữ thứ tự để ba mô hình so được với nhau)
-%
-% \subsection{Lý do chọn}
-%
-% \subsection{Kiến trúc}
-%
-% \subsection{Tiền xử lý riêng}
-%   Kích thước, chuẩn hóa ImageNet, tăng cường dữ liệu chỉ cho train. Không lật ảnh ngang (ảnh luôn nhìn về phía phải xe).
-%
-% \subsection{Hàm mất mát và bộ tối ưu}
-%   BCE có trọng số lớp, AdamW, lịch learning rate, early stopping.
-%
-% \subsection{Siêu tham số và cách tinh chỉnh}
-%   Bảng: tham số, các giá trị đã thử, giá trị chọn (từ runs/cnn/tuning_log.csv). Chỉ chọn trên val.
-%
-% \subsection{Learning curve và nhận xét}
-%   Hình: runs/cnn/<run>/learning_curves.pdf; nói rõ underfit hay overfit và dấu hiệu.
-%
-% \subsection{Kết quả trên val, hai biến thể}
-%   Biến thể --subset all (kèm ảnh bổ sung) và --subset main: accuracy, P/R/F1 lớp Bị chặn,
-%   macro-F1, PR-AUC, khoảng tin cậy bootstrap theo đường, ma trận nhầm lẫn.
-%
-% \subsection{Các ca sai}
-%   3 đến 5 ảnh val bị đoán sai: nhãn thật, dự đoán, điểm số, nguyên nhân khả dĩ.
-%   Chú thích nguồn ảnh bằng \cc.
+\subsection{Lý do chọn}
+
+ResNet-18~\cite{he2016resnet} đại diện cho cách học đầu-cuối: khác HOG + SVM, đặc trưng được học từ ảnh; khác mô hình CLIP, mọi lớp của mạng đều có thể điều chỉnh theo dữ liệu địa phương. Mô hình trả lời câu hỏi: một mạng tích chập được tinh chỉnh trên vài nghìn ảnh đường phố có nhận ra vỉa hè bị chặn không. Nhóm chọn bản 18 lớp vì đây là mạng nhỏ nhất trong các mạng residual của He và cộng sự có sẵn trọng số ImageNet~\cite{deng2009imagenet}: với 2.509 ảnh train, một mạng sâu hơn sẽ thêm năng lực mà dữ liệu khó ràng buộc được, và một GPU phổ thông (12~GB) huấn luyện một lượt chỉ trong vài phút, nên ngân sách tinh chỉnh vẫn vừa sức.
+
+\subsection{Kiến trúc}
+
+Mạng giữ phần thân tích chập của ResNet-18 đã huấn luyện trước trên ImageNet và thay lớp đầu ra 1.000 lớp bằng một nơ-ron tuyến tính (Hình~\ref{fig:cnn-arch}). Mỗi tầng residual gồm hai khối cơ bản. Một khối cơ bản áp dụng tích chập $3\times3$, chuẩn hóa theo lô (batch normalisation) và ReLU, rồi một tích chập $3\times3$ thứ hai và chuẩn hóa theo lô; đầu vào của khối được cộng vào qua kết nối tắt (shortcut) và tổng đi qua một ReLU. Lớp gộp trung bình toàn cục biến bản đồ đặc trưng cuối thành một vectơ 512 chiều, và nơ-ron tuyến tính ánh xạ vectơ này thành một logit. Sigmoid của logit là xác suất dự đoán của lớp Bị chặn; ngưỡng quyết định được chọn trên val (mục~\ref{sec:data}).
+
+\begin{figure}[htbp]
+\centering
+\definecolor{cnntrain}{HTML}{EB6834}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize,
+    blk/.style={draw, rounded corners=2pt, align=center, minimum height=1.6cm, text width=2.9cm, inner sep=3pt},
+    frz/.style={blk, fill=gray!15, dashed},
+    trn/.style={blk, fill=cnntrain!15},
+    io/.style={blk, draw=none, text width=2.2cm},
+    key/.style={draw, rounded corners=1pt, minimum width=0.5cm, minimum height=0.35cm},
+    arr/.style={-latex, thick}]
+  \node[io]  (in) at (0,0)      {Ảnh đầu vào\\$3\times224\times224$};
+  \node[frz] (c1) at (3.5,0)    {Tích chập $7\times7$, 64, /2\\BN, ReLU\\$64\times112\times112$};
+  \node[frz] (mp) at (7.0,0)    {Gộp cực đại $3\times3$, /2\\$64\times56\times56$};
+  \node[frz] (l1) at (10.5,0)   {Tầng 1\\2 khối cơ bản\\$64\times56\times56$};
+  \node[frz] (l2) at (14.0,0)   {Tầng 2\\2 khối cơ bản\\$128\times28\times28$};
+  \node[trn] (l3) at (3.5,-2.9) {Tầng 3\\2 khối cơ bản\\$256\times14\times14$};
+  \node[trn] (l4) at (7.0,-2.9) {Tầng 4\\2 khối cơ bản\\$512\times7\times7$};
+  \node[blk] (gp) at (10.5,-2.9){Gộp trung bình\\toàn cục\\512};
+  \node[trn] (fc) at (14.0,-2.9){Tuyến tính $512\to1$\\(lớp mới)};
+  \node[io]  (out) at (17.3,-2.9){Sigmoid\\$P(\text{Bị chặn})$};
+  \draw[arr] (in) -- (c1); \draw[arr] (c1) -- (mp); \draw[arr] (mp) -- (l1); \draw[arr] (l1) -- (l2);
+  \draw[arr] (l2.south) -- ++(0,-0.65) -| (l3.north);
+  \draw[arr] (l3) -- (l4); \draw[arr] (l4) -- (gp); \draw[arr] (gp) -- (fc); \draw[arr] (fc) -- (out);
+  \node[key, fill=gray!15, dashed] at (2.3,-4.4) {};
+  \node[anchor=west] at (2.7,-4.4) {giữ nguyên trọng số ImageNet (không huấn luyện)};
+  \node[key, fill=cnntrain!15] at (11.8,-4.4) {};
+  \node[anchor=west] at (12.2,-4.4) {huấn luyện trên ảnh vỉa hè};
+\end{tikzpicture}}
+\caption{ResNet-18 trong đồ án, kèm kích thước đầu ra của từng phần với ảnh vào $224\times224$. Ở cấu hình được chọn, tích chập đầu tiên và các tầng 1--2 giữ trọng số ImageNet; các tầng 3--4 và lớp đầu ra mới được huấn luyện. BN: chuẩn hóa theo lô; /2: bước nhảy 2.}
+\label{fig:cnn-arch}
+\end{figure}
+
+\paragraph{Số tham số.} Bảng~\ref{tab:cnn-params} liệt kê số tham số của từng phần, đếm trực tiếp trên mô hình. Mạng có 11.177.025 tham số, 99,99\% nằm ở phần thân đã huấn luyện trước; lớp đầu ra mới thêm 513 tham số. Ở cấu hình được chọn (mục~\ref{sec:cnn-tuning}), tích chập đầu tiên và các tầng 1--2 bị đóng băng, còn lại 10.493.953 tham số được huấn luyện. Các lớp chuẩn hóa theo lô còn lưu 9.600 giá trị trung bình và phương sai chạy cùng 20 bộ đếm; các giá trị này không được học bằng gradient và không được tính.
+
+\begin{table}[htbp]\centering
+\caption{Số tham số của ResNet-18 theo từng phần (đơn vị: tham số)}\label{tab:cnn-params}
+\begin{tabular}{lrrl}
+\toprule
+Phần & Đầu ra & Số tham số & Cấu hình chọn \\
+\midrule
+Tích chập đầu tiên và BN & $64\times112\times112$ & 9.536 & đóng băng \\
+Tầng 1 & $64\times56\times56$ & 147.968 & đóng băng \\
+Tầng 2 & $128\times28\times28$ & 525.568 & đóng băng \\
+Tầng 3 & $256\times14\times14$ & 2.099.712 & huấn luyện \\
+Tầng 4 & $512\times7\times7$ & 8.393.728 & huấn luyện \\
+Lớp đầu ra ($512\to1$) & 1 & 513 & huấn luyện \\
+\midrule
+Tổng & & 11.177.025 & 10.493.953 huấn luyện \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Hàm kích hoạt.} ReLU đứng sau tích chập đầu tiên, sau tích chập thứ nhất của mỗi khối cơ bản và sau phép cộng kết nối tắt khép lại mỗi khối; sigmoid ở đầu ra biến logit thành xác suất. Lớp gộp và lớp đầu ra là tuyến tính.
+
+\subsection{Tiền xử lý riêng}
+
+Mỗi ảnh cắt $640\times640$ được thu nhỏ về $224\times224$ điểm ảnh (có khử răng cưa), đưa về khoảng $[0;\,1]$ và chuẩn hóa theo trung bình và độ lệch chuẩn từng kênh của ImageNet, là thống kê mà trọng số huấn luyện trước yêu cầu. Lúc huấn luyện và lúc dự đoán dùng cùng một đường xử lý, nên hai bước không thể lệch nhau. Tăng cường dữ liệu chỉ áp dụng cho ảnh train và bản thân mức tăng cường cũng là một siêu tham số được tinh chỉnh (Bảng~\ref{tab:cnn-hparams}); mức được chọn, ``medium'', thay đổi ngẫu nhiên độ sáng và độ tương phản tới $\pm30\%$, độ bão hòa tới $\pm20\%$, cắt ngẫu nhiên 80--100\% diện tích ảnh (tỉ lệ khung 0,9--1,1) rồi đưa lại về $224\times224$, và xoay tới $\pm5^\circ$. Dao động độ sáng và độ tương phản được đưa vào vì ảnh Bị chặn trung bình tối hơn ảnh Còn lối đi (xem báo cáo về dữ liệu), nên mạng không được dựa vào độ sáng. Không ảnh nào bị lật ngang: theo cách cắt ảnh, vỉa hè luôn nằm bên phải.
+
+\subsection{Hàm mất mát và bộ tối ưu}
+\label{sec:cnn-loss}
+
+\paragraph{Hàm mất mát.} Hàm mất mát là entropy chéo nhị phân trên logit, với trọng số của lớp dương bằng tỉ lệ ảnh Còn lối đi trên ảnh Bị chặn của tập train: 2,61 với train\_all (1.814/695) và 8,44 với train\_main (996/118). Entropy chéo là hàm mất mát tiêu chuẩn của bộ phân loại nhị phân cho ra xác suất. Với trọng số này, tổng trọng số của các ảnh Bị chặn trong hàm mất mát bằng tổng trọng số của các ảnh Còn lối đi vốn nhiều hơn, nên mạng không dừng lại ở việc luôn đoán lớp đa số.
+
+\paragraph{Bộ tối ưu và lịch learning rate.} AdamW~\cite{loshchilov2019adamw} cập nhật trọng số với weight decay tách rời; lớp đầu ra mới dùng learning rate gấp mười lần phần thân đã huấn luyện trước, vì lớp này bắt đầu từ giá trị ngẫu nhiên còn phần thân chỉ cần điều chỉnh nhỏ. Learning rate giảm theo lịch cosine từ giá trị ban đầu về gần 0 trong 20 epoch, cập nhật một lần mỗi epoch. Mỗi lô gồm 32 ảnh; huấn luyện dùng độ chính xác hỗn hợp 16 bit trên GPU, còn mọi bước đánh giá chạy ở độ chính xác 32 bit.
+
+\paragraph{Dừng sớm.} Sau mỗi epoch, mô hình được đánh giá trên val với ngưỡng cho macro-F1 cao nhất trên chính tập này. Trọng số của epoch tốt nhất được giữ lại, và huấn luyện dừng sau 5 epoch không cải thiện hoặc sau 20 epoch.
+
+\subsection{Siêu tham số và cách tinh chỉnh}
+\label{sec:cnn-tuning}
+
+Các siêu tham số được tinh chỉnh bằng Random Search trên train\_all: lượt thử đầu tiên dùng cấu hình ban đầu, 11 lượt còn lại được bốc ngẫu nhiên với seed cố định từ lưới ở Bảng~\ref{tab:cnn-hparams}. Nhóm giới hạn ResNet-18 ở khoảng 10--15 lượt thử, vì val chỉ có 35 ảnh Bị chặn: thử quá nhiều cấu hình sẽ chọn trúng một cấu hình khớp với các ảnh này do may mắn. Mỗi lượt được chấm bằng macro-F1 trên val ở ngưỡng chọn trên val của chính lượt đó; Bảng~\ref{tab:cnn-trials} liệt kê đủ mười hai lượt.
+
+\begin{table}[htbp]\centering
+\caption{Siêu tham số của ResNet-18: các giá trị đã thử trong Random Search và giá trị được chọn}\label{tab:cnn-hparams}
+\begin{tabular}{lll}
+\toprule
+Siêu tham số & Giá trị đã thử & Giá trị chọn \\
+\midrule
+Kích thước đầu vào (điểm ảnh) & 224, 384 & 224 \\
+Learning rate của phần thân & $3\cdot10^{-5}$, $10^{-4}$, $3\cdot10^{-4}$ & $3\cdot10^{-4}$ \\
+Weight decay & $10^{-4}$, $10^{-3}$, $10^{-2}$ & $10^{-3}$ \\
+Đóng băng (tới hết) & không, tầng 1, tầng 2 & tầng 2 \\
+Tăng cường dữ liệu & light, medium & medium \\
+Dropout trước lớp đầu ra & 0; 0,3 & 0 \\
+\bottomrule
+\end{tabular}
+\note{mức light: thay đổi độ sáng và độ tương phản tới $\pm20\%$; mức medium: như mô tả ở mục tiền xử lý. Cố định ở mọi lượt: learning rate của lớp đầu ra gấp 10 lần phần thân, kích thước lô 32, tối đa 20 epoch, dừng sớm sau 5 epoch, AdamW, lịch cosine, hàm mất mát có trọng số lớp, seed 42.}
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Mười hai lượt tinh chỉnh trên train\_all: macro-F1 và PR-AUC trên val (giá trị từ 0 đến 1)}\label{tab:cnn-trials}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{rrlllllrrr}
+\toprule
+Lượt & Cỡ & LR & WD & Đóng băng & Tăng cường & Drop. & Epoch & Macro-F1 & PR-AUC \\
+\midrule
+0  & 224 & $10^{-4}$ & $10^{-4}$ & không   & light  & 0   & 13 & 0,825 & 0,741 \\
+1  & 224 & $3\cdot10^{-5}$ & $10^{-2}$ & tầng 1 & light  & 0   & 5  & 0,808 & 0,655 \\
+2  & 224 & $3\cdot10^{-4}$ & $10^{-4}$ & tầng 2 & light  & 0,3 & 6  & 0,828 & 0,722 \\
+3  & 224 & $3\cdot10^{-5}$ & $10^{-4}$ & không   & light  & 0   & 4  & 0,822 & 0,661 \\
+4  & 224 & $3\cdot10^{-4}$ & $10^{-2}$ & tầng 2 & medium & 0   & 7  & 0,824 & 0,706 \\
+5  & 384 & $3\cdot10^{-4}$ & $10^{-3}$ & không   & light  & 0,3 & 7  & \textbf{0,916} & \textbf{0,885} \\
+6  & 384 & $10^{-4}$ & $10^{-4}$ & không   & medium & 0   & 7  & 0,860 & 0,802 \\
+7  & 224 & $10^{-4}$ & $10^{-4}$ & tầng 1 & medium & 0,3 & 10 & 0,831 & 0,731 \\
+8  & 224 & $3\cdot10^{-4}$ & $10^{-3}$ & tầng 2 & light  & 0,3 & 7  & 0,815 & 0,731 \\
+\textbf{9} & 224 & $3\cdot10^{-4}$ & $10^{-3}$ & tầng 2 & medium & 0 & 16 & 0,867 & 0,765 \\
+10 & 224 & $3\cdot10^{-5}$ & $10^{-2}$ & không   & medium & 0   & 5  & 0,812 & 0,672 \\
+11 & 224 & $3\cdot10^{-5}$ & $10^{-3}$ & tầng 1 & medium & 0,3 & 2  & 0,794 & 0,637 \\
+\bottomrule
+\end{tabular}
+\note{Cỡ: kích thước đầu vào (điểm ảnh); LR: learning rate của phần thân; WD: weight decay; Đóng băng: các lớp giữ trọng số ImageNet, tính tới hết tầng ghi trong ô; Drop.: dropout; Epoch: epoch tốt nhất. Lượt 9 là cấu hình được chọn.}
+\end{table}
+
+\paragraph{Quy tắc chọn.} Lượt 5 có macro-F1 trên val cao nhất (0,916). Quy tắc của nhóm, chốt trước khi tinh chỉnh, là khi hai cấu hình chênh nhau ít hơn độ bất định của ước lượng trên val thì giữ cấu hình đơn giản hơn. Với mỗi lượt, bootstrap ghép cặp theo đường cho khoảng tin cậy 95\% của hiệu macro-F1 so với lượt 5. Khoảng của các lượt 6, 7, 9 và 10 chứa 0 (lượt 9: +0,049, khoảng [$-$0,063; +0,127]); bảy lượt còn lại kém lượt 5. Trong năm cấu hình này, lượt 9 đơn giản nhất: đầu vào nhỏ hơn (224 thay vì 384 điểm ảnh), ít tham số được huấn luyện nhất (10.493.953, so với 11.019.521 của lượt 7 và 11.177.025 của các lượt 5, 6 và 10) và không dùng dropout. Vì vậy lượt 9 là cấu hình được chọn, huấn luyện với seed 42 trên cả hai biến thể dữ liệu.
+
+\paragraph{Kết quả tinh chỉnh cho thấy gì.} Hai lượt dùng ảnh 384 điểm ảnh nằm trong ba lượt cao nhất (0,916 và 0,860), phù hợp với lo ngại rằng lối đi hẹp mất chi tiết khi thu nhỏ về 224 điểm ảnh; bốn lượt có learning rate nhỏ nhất ($3\cdot10^{-5}$) nằm trong năm lượt thấp nhất. Không siêu tham số nào khác cho thấy ảnh hưởng nhất quán. Val chỉ có ba đường, nên các xu hướng này chỉ mang tính gợi ý, chưa phải kết luận.
+
+\subsection{Learning curve và nhận xét}
+
+Hình~\ref{fig:cnn-curves} cho thấy hàm mất mát, độ chính xác và macro-F1 của hai mô hình đã đóng băng trên train và val sau mỗi epoch. Chỉ số trên train được tính lại ở chế độ đánh giá vào cuối mỗi epoch, không có tăng cường dữ liệu. Độ chính xác và macro-F1 trong các đường cong này dùng ngưỡng cố định 0,5; ngưỡng chọn trên val, dùng cho mọi kết quả khác, cho macro-F1 cao hơn.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{\linewidth}\centering
+\includegraphics[width=0.92\linewidth]{cnn_learning_curves_all.pdf}
+\caption{train\_all (dừng ở giới hạn 20 epoch; epoch tốt nhất 16)}
+\end{subfigure}
+
+\vspace{4pt}
+\begin{subfigure}{\linewidth}\centering
+\includegraphics[width=0.92\linewidth]{cnn_learning_curves_main.pdf}
+\caption{train\_main (dừng sớm sau epoch 9; epoch tốt nhất 4)}
+\end{subfigure}
+\caption{Learning curve của các mô hình ResNet-18 đã đóng băng: hàm mất mát, độ chính xác và macro-F1 trên train (nét đứt) và val (nét liền) theo epoch. Độ chính xác và macro-F1 ở ngưỡng 0,5.}
+\label{fig:cnn-curves}
+\end{figure}
+
+\paragraph{Hội tụ.} Trên train\_all, hàm mất mát train giảm từ 0,456 sau epoch đầu tiên xuống dưới 0,01 từ epoch 12 trở đi, và độ chính xác cùng macro-F1 trên train đạt 1,000 ở epoch 15: mạng khớp hoàn toàn ảnh train. Quá trình tối ưu lúc đầu không trơn tru. Với learning rate ban đầu $3\cdot10^{-4}$, hàm mất mát train tăng vọt ở epoch 5 và 7 (lên 0,818 và 0,254), và hàm mất mát val cũng tăng vọt ở đúng các epoch đó (1,981 và 1,560). Từ epoch 8, khi lịch cosine hạ learning rate, cả hai đường cong ổn định dần.
+
+\paragraph{Dao động và khoảng cách giữa train và val.} Hàm mất mát val thấp nhất sau epoch đầu tiên (0,427) và từ epoch 8 trở đi nằm trong khoảng 0,81--0,97. Tuy vậy, macro-F1 trên val ở ngưỡng 0,5 vẫn tăng, từ 0,760 ở epoch 1 lên 0,827 ở epoch 16, dù dao động vài điểm giữa các epoch liền nhau. Hàm mất mát train giảm, hàm mất mát val tăng trong khi macro-F1 trên val ổn định hoặc tăng cho thấy mạng trở nên quá tự tin với những ảnh val mà nó đoán sai: mỗi ảnh như vậy cộng thêm một lượng mất mát lớn, nhưng thứ hạng của các ảnh, điều mà macro-F1 phụ thuộc vào, không xấu đi. Một phần khoảng cách cũng đến từ dữ liệu chứ không từ mô hình: trọng số lớp được cố định theo tập train, nơi 27,7\% ảnh là Bị chặn, trong khi val chỉ có 14,5\%, nên hai hàm mất mát không cùng thang đo. Đường cong của train\_main cho thấy cùng hiện tượng nhưng rõ hơn: với trọng số lớp 8,44, mỗi ảnh Bị chặn của val có trọng số lớn, và hàm mất mát val nằm trong khoảng 1,63--4,25 trong khi hàm mất mát train ở mức 0,03--0,08 trong các epoch 3--8.
+
+\paragraph{Overfitting.} Mô hình overfit trên tập train: macro-F1 trên train đạt 1,000 với train\_all (0,981 ở epoch tốt nhất với train\_main), so với 0,83 và 0,81 trên val ở ngưỡng 0,5. Các biện pháp đã dùng để hạn chế overfitting là khởi tạo từ trọng số huấn luyện trước, đóng băng các tầng đầu, weight decay, tăng cường dữ liệu, dừng sớm theo macro-F1 trên val, và chọn cấu hình đơn giản nhất trong phạm vi độ bất định của val. Các biện pháp này hạn chế tác hại trên val chứ không xóa được khoảng cách. Kết luận cuối cùng về overfitting và underfitting, có so với test, nằm ở mục~\ref{sec:results}.
+
+\subsection{Kết quả trên val, hai biến thể}
+
+Bảng~\ref{tab:cnn-val} cho kết quả trên val của hai mô hình đã đóng băng ở ngưỡng chọn trên val, kèm khoảng tin cậy 95\% từ bootstrap theo đường, và Hình~\ref{fig:cnn-cm} cho ma trận nhầm lẫn. Để so sánh, luôn đoán ``Còn lối đi'' cho độ chính xác 0,855 và macro-F1 0,461 trên val.
+
+\begin{table}[htbp]\centering
+\caption{Kết quả của ResNet-18 trên val ở ngưỡng chọn trên val (giá trị từ 0 đến 1; khoảng tin cậy 95\% bootstrap theo đường trong ngoặc)}\label{tab:cnn-val}
+\begin{tabular}{lcc}
+\toprule
+Chỉ số & train\_all & train\_main \\
+\midrule
+Độ chính xác (accuracy)        & 0,938 [0,910; 0,970] & 0,917 [0,910; 0,924] \\
+Precision, lớp Bị chặn         & 0,833 [0,625; 1,000] & 0,759 [0,500; 0,889] \\
+Recall, lớp Bị chặn            & 0,714 [0,625; 0,833] & 0,629 [0,500; 0,667] \\
+F1, lớp Bị chặn                & 0,769 [0,625; 0,909] & 0,688 [0,500; 0,762] \\
+Macro-F1                       & 0,867 [0,796; 0,945] & 0,820 [0,728; 0,858] \\
+PR-AUC                         & 0,765 [0,630; 0,923] & 0,712 [0,417; 0,830] \\
+\midrule
+Ngưỡng quyết định              & 0,743 & 0,473 \\
+Macro-F1, ba seed (TB $\pm$ ĐLC) & 0,842 $\pm$ 0,022 & 0,801 $\pm$ 0,017 \\
+\bottomrule
+\end{tabular}
+\note{tập val: 242 ảnh, 35 ảnh Bị chặn, 3 đường. Khoảng tin cậy lấy lại mẫu theo cả đường, nên với ba đường các khoảng này rất thô. Dòng cuối lặp lại cấu hình được chọn với seed 42, 43 và 44 (TB: trung bình; ĐLC: độ lệch chuẩn mẫu); các mô hình đóng băng dùng seed 42.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.45\linewidth}\centering
+\includegraphics[width=\linewidth]{cnn_confusion_all.pdf}
+\caption{train\_all}
+\end{subfigure}\hfill
+\begin{subfigure}{0.45\linewidth}\centering
+\includegraphics[width=\linewidth]{cnn_confusion_main.pdf}
+\caption{train\_main}
+\end{subfigure}
+\caption{Ma trận nhầm lẫn của ResNet-18 trên val ở ngưỡng chọn trên val (hàng: nhãn thật; mỗi ô: số ảnh và tỉ lệ trong hàng).}
+\label{fig:cnn-cm}
+\end{figure}
+
+\paragraph{Đọc kết quả.} Mô hình train\_all tìm được 25 trong 35 ảnh Bị chặn của val (recall 0,714) và báo nhầm 5 trong 207 ảnh Còn lối đi. Lỗi chủ yếu là bỏ sót ảnh Bị chặn, loại lỗi đắt hơn với một công cụ sàng lọc, vì một ảnh bị bỏ sót là một điểm không được rà soát. Mô hình train\_all hơn train\_main ở mọi chỉ số, hơn 0,047 về macro-F1, và thứ tự này giữ nguyên ở cả ba seed (0,867 so với 0,820; 0,825 so với 0,797; 0,834 so với 0,787). Tuy nhiên, khoảng tin cậy bootstrap ghép cặp theo đường của hiệu này là [0,000; 0,087], nên trên ba đường của val, lợi ích của ảnh bơm là có khả năng nhưng chưa được khẳng định; phần so sánh trên test ở mục~\ref{sec:results} trả lời câu hỏi này với nhiều dữ liệu hơn. Các lần lặp seed cũng cho thấy macro-F1 của seed 42 (0,867) cao hơn trung bình ba seed (0,842): một phần lợi thế này đến từ việc cấu hình được chọn trên chính các ảnh val đó.
+
+\subsection{Các ca sai}
+
+Trên val, mô hình train\_all sai 15 ảnh: bỏ sót 10 ảnh Bị chặn và báo nhầm 5 ảnh Còn lối đi thành Bị chặn. Có hai quy luật đáng chú ý. Thứ nhất, 7 trong 10 ảnh bị bỏ sót từng được hai người gán chọn nhãn khác nhau và phải phân xử, so với 12 trong 25 ảnh Bị chặn mà mô hình tìm được; vì vậy các ảnh bị bỏ sót một phần là những ca mà con người cũng thấy khó. Thứ hai, cả 5 ảnh báo nhầm đều được cả hai người gán xếp vào Còn lối đi, và ở 4 ảnh trong số đó người gán có ghi nhận xe máy đậu. Hình~\ref{fig:cnn-errors} cho thấy ba trong các ca sai này; các giả thuyết dưới đây đến từ việc quan sát ảnh và chưa được kiểm chứng riêng.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{cnn_val_errors.jpg}
+\caption{Ba ca sai của ResNet-18 (train\_all) trên val, (a)--(c) từ trái sang phải. (a) Bị chặn, xác suất dự đoán $1{,}8\cdot10^{-5}$: rào chắn công trình và bồn cây thu hẹp vỉa hè. (b) Bị chặn, xác suất 0,057: bàn ghế và dù của quán cà phê chiếm vỉa hè phía sau một xe máy đậu sát mép đường. (c) Còn lối đi, xác suất 0,999: một dãy xe máy đậu dày và hàng hóa bày bán, vẫn chừa lại một dải vỉa hè trống. Ảnh: \cc.}
+\label{fig:cnn-errors}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{(a) Vật cản ít gặp.} Lối đi bị cắt bởi rào chắn và bồn cây chứ không phải xe hay hàng hóa. Chưa tới một phần mười ảnh Bị chặn của train mang nhãn vật cản ``rào chắn / công trình'', nên nhiều khả năng mạng đã học cách gắn lớp Bị chặn với xe đậu và quầy hàng. Hai người gán bất đồng ở ảnh này, nên bản thân nhãn cũng không chắc chắn.
+  \item \textbf{(b) Vật cản lùi xa mép đường.} Bàn ghế nằm dưới dù, lùi vào phía trong so với mép vỉa hè, còn tiền cảnh là mép lòng đường trống. Có vẻ mạng chú ý vào phần dưới của ảnh, gần camera, nhiều hơn phần vỉa hè phía sau.
+  \item \textbf{(c) Xe đậu cạnh một lối đi còn trống.} Ảnh đầy xe máy đậu, nhưng vẫn còn một dải vỉa hè trống, và người gán xếp ảnh vào Còn lối đi. Có vẻ mạng phản ứng với số lượng xe đậu thay vì việc có còn một lối đi liên tục hay không, đúng ranh giới mà hướng dẫn gán nhãn yêu cầu người gán phân biệt.
+\end{itemize}

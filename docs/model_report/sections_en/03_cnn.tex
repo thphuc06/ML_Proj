@@ -1,34 +1,218 @@
 % ==============================================================================
 % RESNET-18  (owner: R4)
 % Vietnamese counterpart: sections/03_cnn.tex. This English file is the submitted edition.
+% Every number comes from the frozen runs and the tuning log of ResNet-18 (validation split only); the figures are
+% produced by the ResNet-18 results notebook.
 % ==============================================================================
 \section{ResNet-18}
 \label{sec:cnn}
 
-% OUTLINE (write under each heading; keep the order so the three models can be compared)
-%
-% \subsection{Why this model}
-%
-% \subsection{Architecture}
-%
-% \subsection{Model-specific preprocessing}
-%   Input size, ImageNet normalisation, augmentation on train only (brightness/contrast jitter). No horizontal flip (the crop always looks to the right of the vehicle).
-%   Also fill this model's row of Table~\ref{tab:preprocess} in sections_en/01_dulieu.tex (ask R1).
-%
-% \subsection{Loss and optimiser}
-%   Class-weighted binary cross-entropy, AdamW, learning-rate schedule, early stopping.
-%
-% \subsection{Hyperparameters and tuning}
-%   Table: parameter, values tried, value chosen (from runs/cnn/tuning_log.csv). Chosen on val only.
-%
-% \subsection{Learning curves}
-%   Figure: plot_learning_curves(..., lang="en"); loss, accuracy and macro-F1 on train and val; say whether
-%   the model underfits or overfits and why. Train has 27.7% blocked images and val 14.5%, so part of the
-%   train/val loss gap comes from the class balance.
-%
-% \subsection{Validation results, two train variants}
-%   train_all (--subset all) and train_main (--subset main): accuracy, P/R/F1 of the blocked class,
-%   macro-F1, PR-AUC, street bootstrap intervals, confusion matrix.
-%
-% \subsection{Errors}
-%   3 to 5 val images predicted wrongly: true label, prediction, score, likely cause. Credit images with \cc.
+\subsection{Why this model}
+
+ResNet-18~\cite{he2016resnet} represents end-to-end learning: unlike HOG + SVM, its features are learned from the images, and unlike the CLIP model, all of its layers can adapt to the local data. It answers whether a convolutional network fine-tuned on a few thousand street-level crops can recognise an obstructed sidewalk. The 18-layer variant was chosen because it is the smallest of the residual networks of He et al.\ with ImageNet~\cite{deng2009imagenet} weights: with 2,509 training images, a deeper network would add capacity that the data are unlikely to constrain, and a single consumer GPU (12~GB) trains one run in a few minutes, which keeps the tuning budget affordable.
+
+\subsection{Architecture}
+
+The network keeps the ImageNet-pretrained convolutional body of ResNet-18 and replaces its 1,000-class output layer with a single linear unit (Figure~\ref{fig:cnn-arch}). Each residual stage consists of two basic blocks. A basic block applies a $3\times3$ convolution, batch normalisation and a ReLU, then a second $3\times3$ convolution and batch normalisation; the block input is added through a shortcut connection and the sum passes through a ReLU. A global average pooling layer turns the last feature map into a 512-dimensional vector, and the linear unit maps it to one logit. The sigmoid of the logit is the predicted probability of the blocked class; the decision threshold is chosen on validation data (Section~\ref{sec:data}).
+
+\begin{figure}[htbp]
+\centering
+\definecolor{cnntrain}{HTML}{EB6834}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize,
+    blk/.style={draw, rounded corners=2pt, align=center, minimum height=1.6cm, text width=2.9cm, inner sep=3pt},
+    frz/.style={blk, fill=gray!15, dashed},
+    trn/.style={blk, fill=cnntrain!15},
+    io/.style={blk, draw=none, text width=2.2cm},
+    key/.style={draw, rounded corners=1pt, minimum width=0.5cm, minimum height=0.35cm},
+    arr/.style={-latex, thick}]
+  \node[io]  (in) at (0,0)      {Input image\\$3\times224\times224$};
+  \node[frz] (c1) at (3.5,0)    {$7\times7$ conv, 64, /2\\BN, ReLU\\$64\times112\times112$};
+  \node[frz] (mp) at (7.0,0)    {$3\times3$ max pool, /2\\$64\times56\times56$};
+  \node[frz] (l1) at (10.5,0)   {Stage 1\\2 basic blocks\\$64\times56\times56$};
+  \node[frz] (l2) at (14.0,0)   {Stage 2\\2 basic blocks\\$128\times28\times28$};
+  \node[trn] (l3) at (3.5,-2.9) {Stage 3\\2 basic blocks\\$256\times14\times14$};
+  \node[trn] (l4) at (7.0,-2.9) {Stage 4\\2 basic blocks\\$512\times7\times7$};
+  \node[blk] (gp) at (10.5,-2.9){Global average\\pooling\\512};
+  \node[trn] (fc) at (14.0,-2.9){Linear $512\to1$\\(new layer)};
+  \node[io]  (out) at (17.3,-2.9){Sigmoid\\$P(\text{blocked})$};
+  \draw[arr] (in) -- (c1); \draw[arr] (c1) -- (mp); \draw[arr] (mp) -- (l1); \draw[arr] (l1) -- (l2);
+  \draw[arr] (l2.south) -- ++(0,-0.65) -| (l3.north);
+  \draw[arr] (l3) -- (l4); \draw[arr] (l4) -- (gp); \draw[arr] (gp) -- (fc); \draw[arr] (fc) -- (out);
+  \node[key, fill=gray!15, dashed] at (2.3,-4.4) {};
+  \node[anchor=west] at (2.7,-4.4) {kept at the ImageNet weights (not trained)};
+  \node[key, fill=cnntrain!15] at (10.6,-4.4) {};
+  \node[anchor=west] at (11.0,-4.4) {trained on the sidewalk images};
+\end{tikzpicture}}
+\caption{ResNet-18 as used in this project, with the output shape of each part for a $224\times224$ input. In the chosen setting the first convolution and stages 1--2 keep their ImageNet weights; stages 3--4 and the new output layer are trained. BN: batch normalisation; /2: stride 2.}
+\label{fig:cnn-arch}
+\end{figure}
+
+\paragraph{Number of parameters.} Table~\ref{tab:cnn-params} lists the parameters of each part, counted on the model itself. The network has 11,177,025 parameters, 99.99\% of them in the pretrained body; the new output layer adds 513. In the chosen setting (Section~\ref{sec:cnn-tuning}) the first convolution and stages 1--2 are frozen, which leaves 10,493,953 trained parameters. The batch-normalisation layers also store 9,600 running means and variances and 20 counters; these are not trained by gradient descent and are not counted.
+
+\begin{table}[htbp]\centering
+\caption{Parameters of ResNet-18 by part (unit: parameters)}\label{tab:cnn-params}
+\begin{tabular}{lrrl}
+\toprule
+Part & Output shape & Parameters & Chosen setting \\
+\midrule
+First convolution and BN & $64\times112\times112$ & 9,536 & frozen \\
+Stage 1 & $64\times56\times56$ & 147,968 & frozen \\
+Stage 2 & $128\times28\times28$ & 525,568 & frozen \\
+Stage 3 & $256\times14\times14$ & 2,099,712 & trained \\
+Stage 4 & $512\times7\times7$ & 8,393,728 & trained \\
+Output layer (Linear $512\to1$) & 1 & 513 & trained \\
+\midrule
+Total & & 11,177,025 & 10,493,953 trained \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Activation functions.} ReLU follows the first convolution, the first convolution of every basic block and the shortcut sum that closes every block; a sigmoid at the output turns the logit into a probability. Pooling and the output layer are linear.
+
+\subsection{Model-specific preprocessing}
+
+Each $640\times640$ crop is resized to $224\times224$ pixels (antialiased), scaled to $[0,1]$ and normalised with the ImageNet channel means and standard deviations, the statistics the pretrained weights expect. The same code path is used during training and at prediction time, so the two cannot drift apart. Augmentation is applied to training images only and was itself a tuned setting (Table~\ref{tab:cnn-hparams}); the chosen level, ``medium'', applies random brightness and contrast changes of up to $\pm30\%$, a saturation change of up to $\pm20\%$, a random crop of 80--100\% of the image area (aspect ratio 0.9--1.1) resized back to $224\times224$, and a rotation of up to $\pm5^\circ$. Brightness and contrast jitter are included because blocked images are darker on average than passable ones (see the data report), so the network should not rely on brightness alone. No image is flipped horizontally: the sidewalk is always on the right of the crop by construction.
+
+\subsection{Loss and optimiser}
+\label{sec:cnn-loss}
+
+\paragraph{Loss.} The loss is binary cross-entropy on the logit with a weight on the positive class equal to the ratio of passable to blocked training images, 2.61 for train\_all (1,814/695) and 8.44 for train\_main (996/118). Cross-entropy is the standard loss for a probabilistic binary classifier. With this weight, the blocked images carry the same total weight in the loss as the more numerous passable images, so the network does not settle on predicting the majority class.
+
+\paragraph{Optimiser and schedule.} AdamW~\cite{loshchilov2019adamw} updates the weights with decoupled weight decay; the new output layer uses a learning rate ten times that of the pretrained body, because it starts from random values while the body only needs small adjustments. The learning rate follows a cosine schedule from its initial value towards zero over 20 epochs, updated once per epoch. Batches hold 32 images; training uses 16-bit mixed precision on the GPU, and all evaluation runs in 32-bit precision.
+
+\paragraph{Early stopping.} After each epoch the model is evaluated on the validation split, with the threshold that maximises macro-F1 on that split. The weights of the best epoch are kept, and training stops after 5 epochs without improvement or after 20 epochs.
+
+\subsection{Hyperparameters and tuning}
+\label{sec:cnn-tuning}
+
+The settings were tuned by random search on train\_all: the first trial used the initial configuration and 11 more were drawn at random, with a fixed seed, from the grid in Table~\ref{tab:cnn-hparams}. The team limits ResNet-18 to about 10--15 trials because the validation split has only 35 blocked images, so trying many settings would select one that fits these images by chance. Every trial was scored by validation macro-F1 at its own validation threshold; Table~\ref{tab:cnn-trials} lists all twelve.
+
+\begin{table}[htbp]\centering
+\caption{ResNet-18 hyperparameters: values tried in the random search and values chosen}\label{tab:cnn-hparams}
+\begin{tabular}{lll}
+\toprule
+Hyperparameter & Values tried & Chosen \\
+\midrule
+Input size (pixels) & 224, 384 & 224 \\
+Learning rate of the pretrained body & $3\cdot10^{-5}$, $10^{-4}$, $3\cdot10^{-4}$ & $3\cdot10^{-4}$ \\
+Weight decay & $10^{-4}$, $10^{-3}$, $10^{-2}$ & $10^{-3}$ \\
+Frozen layers (up to) & none, stage 1, stage 2 & stage 2 \\
+Augmentation & light, medium & medium \\
+Dropout before the output layer & 0, 0.3 & 0 \\
+\bottomrule
+\end{tabular}
+\note{light augmentation: brightness and contrast changes of up to $\pm20\%$; medium: as described in the preprocessing subsection. Fixed in every trial: learning rate of the output layer $10\times$ that of the body, batch size 32, at most 20 epochs, early-stopping patience 5 epochs, AdamW, cosine schedule, class-weighted loss, seed 42.}
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{The twelve tuning trials on train\_all: validation macro-F1 and PR-AUC (values between 0 and 1)}\label{tab:cnn-trials}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{rrlllllrrr}
+\toprule
+Trial & Size & LR & WD & Frozen & Aug. & Drop. & Best epoch & Macro-F1 & PR-AUC \\
+\midrule
+0  & 224 & $10^{-4}$ & $10^{-4}$ & none    & light  & 0   & 13 & 0.825 & 0.741 \\
+1  & 224 & $3\cdot10^{-5}$ & $10^{-2}$ & stage 1 & light  & 0   & 5  & 0.808 & 0.655 \\
+2  & 224 & $3\cdot10^{-4}$ & $10^{-4}$ & stage 2 & light  & 0.3 & 6  & 0.828 & 0.722 \\
+3  & 224 & $3\cdot10^{-5}$ & $10^{-4}$ & none    & light  & 0   & 4  & 0.822 & 0.661 \\
+4  & 224 & $3\cdot10^{-4}$ & $10^{-2}$ & stage 2 & medium & 0   & 7  & 0.824 & 0.706 \\
+5  & 384 & $3\cdot10^{-4}$ & $10^{-3}$ & none    & light  & 0.3 & 7  & \textbf{0.916} & \textbf{0.885} \\
+6  & 384 & $10^{-4}$ & $10^{-4}$ & none    & medium & 0   & 7  & 0.860 & 0.802 \\
+7  & 224 & $10^{-4}$ & $10^{-4}$ & stage 1 & medium & 0.3 & 10 & 0.831 & 0.731 \\
+8  & 224 & $3\cdot10^{-4}$ & $10^{-3}$ & stage 2 & light  & 0.3 & 7  & 0.815 & 0.731 \\
+\textbf{9} & 224 & $3\cdot10^{-4}$ & $10^{-3}$ & stage 2 & medium & 0 & 16 & 0.867 & 0.765 \\
+10 & 224 & $3\cdot10^{-5}$ & $10^{-2}$ & none    & medium & 0   & 5  & 0.812 & 0.672 \\
+11 & 224 & $3\cdot10^{-5}$ & $10^{-3}$ & stage 1 & medium & 0.3 & 2  & 0.794 & 0.637 \\
+\bottomrule
+\end{tabular}
+\note{LR: learning rate of the pretrained body; WD: weight decay; Frozen: layers kept at the ImageNet weights, up to and including the stage named; Aug.: augmentation level; Drop.: dropout. Trial 9 is the chosen setting.}
+\end{table}
+
+\paragraph{Selection rule.} Trial 5 has the highest validation macro-F1 (0.916). The team rule, fixed before tuning, is that when two settings differ by less than the uncertainty of the validation estimate, the simpler one is kept. For each trial, a paired street-level bootstrap gave a 95\% interval for its difference in macro-F1 from trial 5. The intervals for trials 6, 7, 9 and 10 contain zero (for trial 9: $+0.049$, interval $[-0.063;\,+0.127]$); the other seven trials are below trial 5. Of these five settings, trial 9 is the simplest: it takes the smaller input (224 rather than 384 pixels), trains the fewest parameters (10,493,953, against 11,019,521 for trial 7 and 11,177,025 for trials 5, 6 and 10) and uses no dropout. Trial 9 is therefore the chosen setting, trained with seed 42 on both data variants.
+
+\paragraph{What the search shows.} The two 384-pixel trials are among the three highest (0.916 and 0.860), which agrees with the concern that narrow paths lose detail at 224 pixels, and the four trials with the smallest learning rate ($3\cdot10^{-5}$) are among the five lowest. No other hyperparameter shows a consistent effect. With only three validation streets, these patterns are indicative rather than conclusive.
+
+\subsection{Learning curves}
+
+Figure~\ref{fig:cnn-curves} shows the loss, accuracy and macro-F1 of the two frozen models on the training and validation splits after every epoch. Training metrics are recomputed at the end of each epoch in evaluation mode, without augmentation. Accuracy and macro-F1 in these curves use a fixed threshold of 0.5; the threshold chosen on validation data, used for every other result, gives higher macro-F1 values.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{\linewidth}\centering
+\includegraphics[width=0.92\linewidth]{cnn_learning_curves_all.pdf}
+\caption{train\_all (stopped at the 20-epoch limit; best epoch 16)}
+\end{subfigure}
+
+\vspace{4pt}
+\begin{subfigure}{\linewidth}\centering
+\includegraphics[width=0.92\linewidth]{cnn_learning_curves_main.pdf}
+\caption{train\_main (early stopping after epoch 9; best epoch 4)}
+\end{subfigure}
+\caption{Learning curves of the frozen ResNet-18 models: loss, accuracy and macro-F1 on the training (dashed) and validation (solid) splits per epoch. Accuracy and macro-F1 at threshold 0.5.}
+\label{fig:cnn-curves}
+\end{figure}
+
+\paragraph{Convergence.} On train\_all the training loss falls from 0.456 after the first epoch to below 0.01 from epoch 12 on, and training accuracy and macro-F1 reach 1.000 at epoch 15: the network fits the training images completely. The optimisation is not smooth at first. At the initial learning rate of $3\cdot10^{-4}$ the training loss jumps at epochs 5 and 7 (to 0.818 and 0.254), and the validation loss jumps at the same epochs (1.981 and 1.560). From epoch 8 on, as the cosine schedule lowers the learning rate, both curves settle.
+
+\paragraph{Oscillation and the train--validation gap.} The validation loss is lowest after the first epoch (0.427) and, from epoch 8 on, stays between 0.81 and 0.97. Validation macro-F1 at threshold 0.5 nevertheless rises, from 0.760 at epoch 1 to 0.827 at epoch 16, while varying by several points between neighbouring epochs. A falling training loss together with a rising validation loss and a stable or rising validation macro-F1 indicates that the network becomes overconfident on the validation images it gets wrong: each such image adds a large loss, yet the ranking of the images, which macro-F1 depends on, does not worsen. Part of the gap also comes from the data, not from the model: the class weight is fixed from the training split, where 27.7\% of the images are blocked, while only 14.5\% of the validation images are, so the two losses are not on the same scale. The train\_main curves show the same pattern more strongly: with a class weight of 8.44, each blocked validation image weighs heavily, and the validation loss stays between 1.63 and 4.25 while the training loss is between 0.03 and 0.08 in epochs 3--8.
+
+\paragraph{Overfitting.} The model overfits the training set: training macro-F1 reaches 1.000 on train\_all (0.981 at the best epoch on train\_main) against 0.83 and 0.81 on validation at threshold 0.5. The measures used against it are the pretrained initialisation, freezing the first stages, weight decay, augmentation, early stopping on validation macro-F1, and the selection of the simplest setting within the validation uncertainty. They limit the damage on validation data rather than closing the gap. The final over- and underfitting assessment against test data is given in Section~\ref{sec:results}.
+
+\subsection{Validation results, two train variants}
+
+Table~\ref{tab:cnn-val} gives the validation results of the two frozen models at their validation thresholds, with 95\% intervals from the street-level bootstrap, and Figure~\ref{fig:cnn-cm} their confusion matrices. For reference, always predicting ``Passable'' gives an accuracy of 0.855 on validation and a macro-F1 of 0.461.
+
+\begin{table}[htbp]\centering
+\caption{Validation results of ResNet-18 at the threshold chosen on validation data (values between 0 and 1; 95\% street-bootstrap intervals in brackets)}\label{tab:cnn-val}
+\begin{tabular}{lcc}
+\toprule
+Metric & train\_all & train\_main \\
+\midrule
+Accuracy                 & 0.938 [0.910; 0.970] & 0.917 [0.910; 0.924] \\
+Precision, blocked class & 0.833 [0.625; 1.000] & 0.759 [0.500; 0.889] \\
+Recall, blocked class    & 0.714 [0.625; 0.833] & 0.629 [0.500; 0.667] \\
+F1, blocked class        & 0.769 [0.625; 0.909] & 0.688 [0.500; 0.762] \\
+Macro-F1                 & 0.867 [0.796; 0.945] & 0.820 [0.728; 0.858] \\
+PR-AUC                   & 0.765 [0.630; 0.923] & 0.712 [0.417; 0.830] \\
+\midrule
+Decision threshold       & 0.743 & 0.473 \\
+Macro-F1, three seeds (mean $\pm$ SD) & $0.842 \pm 0.022$ & $0.801 \pm 0.017$ \\
+\bottomrule
+\end{tabular}
+\note{validation split: 242 images, 35 blocked, 3 streets. The intervals resample whole streets, so with three streets they are coarse. The last row repeats the chosen setting with seeds 42, 43 and 44 (SD: sample standard deviation); the frozen models use seed 42.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.45\linewidth}\centering
+\includegraphics[width=\linewidth]{cnn_confusion_all.pdf}
+\caption{train\_all}
+\end{subfigure}\hfill
+\begin{subfigure}{0.45\linewidth}\centering
+\includegraphics[width=\linewidth]{cnn_confusion_main.pdf}
+\caption{train\_main}
+\end{subfigure}
+\caption{Confusion matrices of ResNet-18 on the validation split at the validation thresholds (rows: true label; cells: number of images and share of the row).}
+\label{fig:cnn-cm}
+\end{figure}
+
+\paragraph{Reading the results.} The train\_all model finds 25 of the 35 blocked validation images (recall 0.714) and raises 5 false alarms among 207 passable images. Its errors are mostly missed blocked images, the more costly error for a screening tool, since a missed image is a location that escapes review. The train\_all model is ahead of train\_main on every metric, by 0.047 in macro-F1, and the ordering holds for each of the three seeds (0.867 against 0.820, 0.825 against 0.797, 0.834 against 0.787). The paired street-bootstrap interval of this difference is $[0.000;\,0.087]$, however, so on three validation streets the benefit of the enrichment images is likely but not established; the test comparison in Section~\ref{sec:results} addresses it with more data. The seed repetitions also show that the macro-F1 of seed 42 (0.867) lies above the mean of the three seeds (0.842): part of its advantage reflects that the setting was chosen on the same validation images.
+
+\subsection{Errors}
+
+On validation data the train\_all model makes 15 errors: 10 missed blocked images and 5 passable images flagged as blocked. Two patterns stand out. First, 7 of the 10 missed images had been labelled differently by the two annotators and were settled by adjudication, compared with 12 of the 25 blocked images that the model finds; the missed images are therefore partly the cases that people also found hard. Second, all 5 false alarms are images that both annotators labelled passable, and in 4 of them the annotators noted parked motorbikes. Figure~\ref{fig:cnn-errors} shows three of these errors; the hypotheses below come from inspecting the images and were not tested separately.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{cnn_val_errors.jpg}
+\caption{Three validation errors of ResNet-18 (train\_all), (a)--(c) from left to right. (a) Blocked, predicted probability $1.8\cdot10^{-5}$: a construction hoarding and a tree pit narrow the sidewalk. (b) Blocked, probability 0.057: café tables, chairs and umbrellas occupy the sidewalk behind a motorbike parked at the kerb. (c) Passable, probability 0.999: a dense row of parked motorbikes and goods on display, with a paved strip left free. Images: \cc.}
+\label{fig:cnn-errors}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{(a) Unusual obstacle.} The path is cut by a hoarding and a planted tree pit rather than by vehicles or goods. Fewer than one in ten blocked training images carries the ``barriers / works'' obstacle tag, so the network has probably learned to associate the blocked class with parked vehicles and stalls. The annotators disagreed on this image, so its label is itself uncertain.
+  \item \textbf{(b) Obstacles away from the kerb.} The tables and chairs stand under the umbrellas, set back from the kerb, while the foreground shows an open roadway edge. The network appears to weigh the lower part of the crop, near the camera, more than the sidewalk further back.
+  \item \textbf{(c) Vehicles beside a remaining path.} The image is full of parked motorbikes, yet a strip of pavement remains free, and the annotators judged it passable. The network seems to respond to the quantity of parked vehicles rather than to whether a continuous path remains, the distinction the annotation guide asks annotators to make.
+\end{itemize}
