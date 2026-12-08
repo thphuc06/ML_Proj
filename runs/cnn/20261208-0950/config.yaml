@@ -1,0 +1,40 @@
+seed: 42
+subset: all
+image_size: 224
+pretrained: IMAGENET1K_V1
+freeze_until: null
+dropout: 0.0
+batch_size: 32
+epochs: 20
+patience: 5
+optimizer: adamw
+lr: 0.0001
+head_lr_mult: 10
+weight_decay: 0.0001
+scheduler: cosine
+class_weight: balanced
+augmentation: light
+num_workers: 4
+result:
+  best_epoch: 13
+  epochs_run: 18
+  early_stop_val_macro_f1: 0.8245614035087719
+  pos_weight: 2.610072
+  n_train: 2509
+  n_train_pos: 695
+  params_total: 11177025
+  params_trainable: 11177025
+  augmentation_params:
+    brightness: 0.2
+    contrast: 0.2
+  weights: model.pt
+  weights_md5: 890406c665d63262bc894b213518776f
+  seconds: 130.8
+  device: cuda
+model: cnn
+git_commit: e2f7fc6ff06f963ba1627a07f65a6c7cffb4dc08
+git_dirty: false
+split_md5: 047459a9a93350e634d6a385e6b919f4
+python: 3.12.10
+torch: 2.11.0+cu128
+gpu: NVIDIA GeForce RTX 3060

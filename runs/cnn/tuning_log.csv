@@ -1,0 +1,2 @@
+﻿run,subset,image_size,lr,head_lr_mult,weight_decay,freeze_until,augmentation,dropout,batch_size,best_epoch,threshold,val_macro_f1,val_pr_auc,val_recall_1,val_precision_1
+20261208-0950,all,224,0.0001,10,0.0001,,light,0.0,32,13,0.6285804510116577,0.8245614035087719,0.7414930592783011,0.6571428571428571,0.7419354838709677
