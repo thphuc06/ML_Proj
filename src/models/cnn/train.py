@@ -74,9 +74,12 @@ def summarise(logits, y, loss_fn):
     return loss, m["accuracy"], m["macro_f1"], prob
 
 
-def fit(cfg, train_df, val_df, run, cache=None):
+def fit(cfg, train_df, val_df, run):
     """Train on train_df and return one score per row of val_df (higher = Bị chặn): the val P(Bị chặn) of the
-    best epoch, in val_df order. cache: optional dict reused across runs of one process (resized images)."""
+    best epoch, in val_df order.
+    Every run decodes and resizes its images itself, after seeding: the image DataLoader draws from the torch
+    random generator, so sharing resized images between runs would change the head's initialisation and a
+    tuning trial could not be reproduced by train.py alone."""
     if cfg["augmentation"] not in AUGMENTATIONS:
         raise ValueError(f"unknown augmentation level {cfg['augmentation']!r}")
     if cfg.get("class_weight") != "balanced":
@@ -90,13 +93,8 @@ def fit(cfg, train_df, val_df, run, cache=None):
     size = cfg["image_size"]
     start = time.time()
 
-    cache = {} if cache is None else cache
-    for name, df in (("train", train_df), ("val", val_df)):
-        key = (name, cfg["subset"] if name == "train" else "-", size)
-        if key not in cache:
-            cache[key] = resized_images(df, size, cfg.get("num_workers", 4))
-    x_train = cache[("train", cfg["subset"], size)]
-    x_val = cache[("val", "-", size)]
+    x_train = resized_images(train_df, size, cfg.get("num_workers", 4))
+    x_val = resized_images(val_df, size, cfg.get("num_workers", 4))
     y_train = torch.tensor(train_df["label"].to_numpy(), dtype=torch.long)
     y_val = torch.tensor(val_df["label"].to_numpy(), dtype=torch.long)
     assert len(x_train) == len(y_train) and len(x_val) == len(y_val)
@@ -174,12 +172,12 @@ def fit(cfg, train_df, val_df, run, cache=None):
     return best["prob"]
 
 
-def run_config(cfg, cache=None):
+def run_config(cfg):
     """Train one setting end to end; return (run, val metrics)."""
     train_df, val_df = load_split("train", cfg["subset"]), load_split("val")
     run = new_run(MODEL)
     run.save_config(cfg)
-    score = fit(cfg, train_df, val_df, run, cache)
+    score = fit(cfg, train_df, val_df, run)
     run.save_config(cfg)  # again, now with the training summary under `result`
     metrics = run.save_val_results(val_df, score)
     run.log_tuning({"subset": cfg["subset"], **{k: cfg.get(k) for k in TUNED},

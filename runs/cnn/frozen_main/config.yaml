@@ -1,0 +1,45 @@
+seed: 42
+subset: main
+image_size: 224
+pretrained: IMAGENET1K_V1
+freeze_until: layer2
+dropout: 0.0
+batch_size: 32
+epochs: 20
+patience: 5
+optimizer: adamw
+lr: 0.0003
+head_lr_mult: 10
+weight_decay: 0.001
+scheduler: cosine
+class_weight: balanced
+augmentation: medium
+num_workers: 4
+result:
+  best_epoch: 4
+  epochs_run: 9
+  early_stop_val_macro_f1: 0.8199404761904762
+  pos_weight: 8.440678
+  n_train: 1114
+  n_train_pos: 118
+  params_total: 11177025
+  params_trainable: 10493953
+  augmentation_params:
+    brightness: 0.3
+    contrast: 0.3
+    saturation: 0.2
+    crop_scale_min: 0.8
+    rotation: 5
+  weights: model.pt
+  weights_md5: 6c70725be2f33d6b91a38ae017bd1e54
+  seconds: 52.7
+  device: cuda
+model: cnn
+git_commit: 1af3f99a0862c213ad22a528383e61cc662a6f01
+git_dirty: false
+split_md5: 047459a9a93350e634d6a385e6b919f4
+python: 3.12.10
+torch: 2.11.0+cu128
+gpu: NVIDIA GeForce RTX 3060
+frozen_from: 20261208-1043
+weights_drive_url: https://drive.google.com/file/d/1SHx0AcTXA85byVaOzLhTW9Gl390PFRvJ/view?usp=drivesdk
