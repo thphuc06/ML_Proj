@@ -1,0 +1,13 @@
+subset: main
+feature: mean grey level of the 640x640 crop (0-255)
+classifier: LogisticRegression(class_weight=balanced)
+coef: -0.01956209414966852
+intercept: 1.8750816679068036
+val_roc_auc_brightness: 0.5951690821256038
+model: hog_svm_brightness
+git_commit: d91a464609dd28214242acc28453f726203c49cf
+git_dirty: false
+split_md5: 047459a9a93350e634d6a385e6b919f4
+python: 3.13.1
+torch: 2.11.0+cpu
+gpu: none
