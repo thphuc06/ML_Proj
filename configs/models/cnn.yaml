@@ -2,14 +2,18 @@
 # No horizontal flip anywhere: every crop looks at the right-hand side of the vehicle.
 seed: 42
 subset: all            # all = main set + pilot + train_extra; main = main set + pilot
-image_size: 224
+image_size: 224        # crops are resized from 640x640 in code, in training and in predict.py
 pretrained: IMAGENET1K_V1
-freeze_until:          # empty = fine-tune everything; or a layer name such as layer3
+freeze_until:          # empty = fine-tune everything; or conv1, bn1, layer1 ... layer4 (that stage and all before it)
+dropout: 0.0           # before the final Linear(512, 1)
 batch_size: 32
-epochs: 20             # upper bound, with early stopping
+epochs: 20             # upper bound, with early stopping; also the length of the cosine schedule
 patience: 5            # epochs without val improvement
 optimizer: adamw
-lr: 1.0e-4             # tune on val
+lr: 1.0e-4             # backbone learning rate; tune on val
+head_lr_mult: 10       # head learning rate = lr x head_lr_mult
 weight_decay: 1.0e-4
-class_weight: balanced # weight of the positive class in the loss
-augmentation:          # train only; fill in (e.g. brightness, small rotation). Never a horizontal flip.
+scheduler: cosine      # CosineAnnealingLR over `epochs`, stepped once per epoch
+class_weight: balanced # BCEWithLogits pos_weight = negatives / positives of the train subset
+augmentation: light    # train only: none | light (brightness, contrast) | medium (+ saturation, crop 0.8-1, rotation 5 deg); never a horizontal flip
+num_workers: 4         # image decoding workers
