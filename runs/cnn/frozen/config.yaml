@@ -42,4 +42,4 @@ python: 3.12.10
 torch: 2.11.0+cu128
 gpu: NVIDIA GeForce RTX 3060
 frozen_from: 20261208-1024
-weights_drive_url: ''
+weights_drive_url: https://drive.google.com/file/d/1AzFGARBU9ivWFzCdPcJecadpxxVo0jV5/view?usp=drivesdk
