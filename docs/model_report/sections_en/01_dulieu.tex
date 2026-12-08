@@ -42,12 +42,13 @@ No model flips images horizontally: by construction the sidewalk is always on th
 
 \begin{table}[htbp]\centering
 \caption{Model-specific preprocessing}\label{tab:preprocess}
-\begin{tabular}{llll}
+\small
+\begin{tabular}{l>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}p{0.23\linewidth}>{\raggedright\arraybackslash}p{0.38\linewidth}}
 \toprule
 Model & Input size & Colour and normalisation & Augmentation (train only) \\
 \midrule
 HOG + SVM & \textit{(R3)} & \textit{(R3)} & \textit{(R3)} \\
-ResNet-18 & \textit{(R4)} & \textit{(R4)} & \textit{(R4)} \\
+ResNet-18 & $224\times224$ & RGB, ImageNet normalisation & Brightness and contrast $\pm30\%$, saturation $\pm20\%$, random crop of 80--100\% of the area, rotation $\pm5^\circ$ \\
 CLIP & \textit{(R5)} & \textit{(R5)} & \textit{(R5)} \\
 \bottomrule
 \end{tabular}

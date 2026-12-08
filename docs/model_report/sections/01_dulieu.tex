@@ -42,12 +42,13 @@ Không mô hình nào lật ảnh ngang: theo quy tắc cắt, vỉa hè luôn n
 
 \begin{table}[htbp]\centering
 \caption{Tiền xử lý riêng của từng mô hình}\label{tab:preprocess}
-\begin{tabular}{llll}
+\small
+\begin{tabular}{l>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}p{0.23\linewidth}>{\raggedright\arraybackslash}p{0.38\linewidth}}
 \toprule
 Mô hình & Kích thước & Màu và chuẩn hóa & Tăng cường (chỉ train) \\
 \midrule
 HOG + SVM & \textit{(R3 điền)} & \textit{(R3 điền)} & \textit{(R3 điền)} \\
-ResNet-18 & \textit{(R4 điền)} & \textit{(R4 điền)} & \textit{(R4 điền)} \\
+ResNet-18 & $224\times224$ & RGB, chuẩn hóa ImageNet & Độ sáng và tương phản $\pm30\%$, độ bão hòa $\pm20\%$, cắt ngẫu nhiên 80--100\% diện tích, xoay $\pm5^\circ$ \\
 CLIP & \textit{(R5 điền)} & \textit{(R5 điền)} & \textit{(R5 điền)} \\
 \bottomrule
 \end{tabular}
