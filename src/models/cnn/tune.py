@@ -50,12 +50,11 @@ def main():
     if not 1 <= args.n <= MAX_TRIALS:
         raise SystemExit(f"--n must be between 1 and {MAX_TRIALS} (team limit for ResNet-18)")
 
-    cache = {}
     for k, s in enumerate(settings(args.n)):
         print(f"trial {k}: {s or '(config file as is)'}", flush=True)
         if args.dry or k < args.start:
             continue
-        run_config(load_config(args.config, args.subset, s), cache)
+        run_config(load_config(args.config, args.subset, s))  # same as train.py --set ..., reproducible alone
 
 
 if __name__ == "__main__":
