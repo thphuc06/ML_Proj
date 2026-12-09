@@ -1,14 +1,22 @@
-# HOG + SVM (owner: R3). Values are starting defaults, not tuned results.
-# No horizontal flip anywhere: every crop looks at the right-hand side of the vehicle.
+# HOG + SVM (owner: R3). Values are starting defaults; tune.py overrides them per trial (--set key=value).
+# No horizontal flip anywhere: every crop looks at the right-hand side of the vehicle. No augmentation.
 seed: 42
 subset: all            # all = main set + pilot + train_extra; main = main set + pilot
-image_size: 256        # images are resized to image_size x image_size before HOG
+image_size: 256        # the 640x640 crop is resized to image_size x image_size, then converted to grey for HOG
 hog:
   orientations: 9      # gradient orientation bins
   pixels_per_cell: 16  # square cells, pixels
-  cells_per_block: 2   # square blocks, cells
-svm:
-  kernel: rbf          # linear | rbf
-  C: 1.0               # tune on val
-  gamma: scale         # rbf only
-  class_weight: balanced
+  cells_per_block: 2   # square blocks, cells; block_norm L2-Hys
+hsv_bins: 0            # 0 = HOG only; n > 0 appends an n-bin histogram of each HSV channel (3n values)
+classifier: sgd        # sgd = linear SVM trained per epoch (SGDClassifier, hinge); rbf = SVC with RBF kernel
+class_weight: balanced # balanced | null
+sgd:
+  alpha: 0.01          # L2 regularisation strength (roughly 1 / (n * C))
+  epochs: 40           # passes over train; the epoch with the lowest val_loss is kept
+  learning_rate: invscaling  # invscaling avoids early weight blow-up from "optimal" under partial_fit
+  eta0: 0.01           # initial step size for invscaling: lr = eta0 / (t ** power_t)
+  power_t: 0.25        # decay exponent for invscaling
+rbf:
+  C: 1.0
+  gamma: scale         # scale = 1 / (n_features * X.var()); features are standardised
+  train_sizes: [0.2, 0.4, 0.6, 0.8, 1.0]  # learning curve against the share of train images (no epochs)
