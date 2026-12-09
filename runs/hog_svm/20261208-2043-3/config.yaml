@@ -1,0 +1,43 @@
+seed: 42
+subset: all
+image_size: 128
+hog:
+  orientations: 9
+  pixels_per_cell: 16
+  cells_per_block: 2
+hsv_bins: 16
+classifier: sgd
+class_weight: balanced
+sgd:
+  alpha: 0.1
+  epochs: 40
+  learning_rate: invscaling
+  eta0: 0.01
+  power_t: 0.25
+rbf:
+  C: 1.0
+  gamma: scale
+  train_sizes:
+  - 0.2
+  - 0.4
+  - 0.6
+  - 0.8
+  - 1.0
+result:
+  best_epoch: 32
+  best_val_loss: 0.654775
+  epochs_run: 40
+  learning_curve_x: epoch
+  n_features: 1812
+  n_train: 2509
+  n_train_pos: 695
+  weights: model.joblib
+  weights_md5: 75a0a088e1db39394da1d7f287848d57
+  seconds: 3.7
+model: hog_svm
+git_commit: d91a464609dd28214242acc28453f726203c49cf
+git_dirty: false
+split_md5: 047459a9a93350e634d6a385e6b919f4
+python: 3.13.1
+torch: 2.11.0+cpu
+gpu: none
