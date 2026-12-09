@@ -47,7 +47,7 @@ No model flips images horizontally: by construction the sidewalk is always on th
 \toprule
 Model & Input size & Colour and normalisation & Augmentation (train only) \\
 \midrule
-HOG + SVM & \textit{(R3)} & \textit{(R3)} & \textit{(R3)} \\
+HOG + SVM & $128\times128$, bilinear & HOG on greyscale $[0,1]$ concatenated with an HSV histogram (16 bins per channel); features standardised with a StandardScaler fitted on train & None \\
 ResNet-18 & $224\times224$ & RGB, ImageNet normalisation & Brightness and contrast $\pm30\%$, saturation $\pm20\%$, random crop of 80--100\% of the area, rotation $\pm5^\circ$ \\
 CLIP & $224\times224$, bicubic & RGB, CLIP mean/std normalisation; L2-normalised embedding & None: features are extracted once from the frozen encoder \\
 \bottomrule
