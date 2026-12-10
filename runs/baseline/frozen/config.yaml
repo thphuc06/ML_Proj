@@ -1,0 +1,14 @@
+subset: all
+majority_class: 0
+train_positive_share: 0.27700278995615785
+model: baseline
+git_commit: unknown
+git_dirty: true
+split_md5: 047459a9a93350e634d6a385e6b919f4
+python: 3.13.1
+torch: 2.11.0+cu128
+gpu: NVIDIA GeForce RTX 3050 Laptop GPU
+frozen_from: 20261208-2026
+source_snapshot_sha: 54b286224bd3e5bea823e7a8070791ebe4625481
+source_snapshot_kind: GitHub archive; git_commit and git_dirty are unavailable in
+  an archive
