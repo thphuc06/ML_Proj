@@ -1,0 +1,48 @@
+{
+  "tag": "models-frozen",
+  "commit": "e046c67be64c0c9bd0062ec72868b5114586f6a5",
+  "started_at_vietnam": "2026-12-10T21:31:40.384516+07:00",
+  "device": "CPU",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "logical_cpus": 12,
+  "torch": "2.11.0+cu128",
+  "torch_threads_in_cpu_probe": 6,
+  "omp_threads": 6,
+  "mkl_threads": 6,
+  "command": [
+    "-u",
+    "src/models/evaluate_test.py"
+  ],
+  "timing_scope": "Wall-clock predict(items) including image reading and preprocessing, excluding load and bootstrap.",
+  "images_verified": 459,
+  "exit_code": 0,
+  "ended_at_vietnam": "2026-12-10T21:44:56.383140+07:00",
+  "inputs": {
+    "tag": "models-frozen",
+    "commit": "e046c67be64c0c9bd0062ec72868b5114586f6a5",
+    "split_md5": "047459a9a93350e634d6a385e6b919f4",
+    "archive_sha256": "8d72d5a3a715e7363f6f8cd7c0ae6649f826b7f02c249c7234a80ac3d4990457",
+    "test_images_verified": 459,
+    "thresholds": {
+      "baseline/all": 0.2770027899561579,
+      "baseline/main": 0.10592459605026931,
+      "clip_probe/all": 0.7009525001049042,
+      "clip_probe/main": 0.5157193541526794,
+      "cnn/all": 0.7434766292572021,
+      "cnn/main": 0.47340184450149536,
+      "hog_svm/all": 0.4322966325162555,
+      "hog_svm/main": 0.1320645882289372
+    },
+    "weights_md5": {
+      "clip_probe/all": "4f8889ad8aec4e2dbe3cc85eadfdee2b",
+      "clip_probe/main": "39e81d5aa6d76d68fd87857b63bd4b67",
+      "cnn/all": "353537f7ec49b2a8570238a50b19fed0",
+      "cnn/main": "6c70725be2f33d6b91a38ae017bd1e54",
+      "hog_svm/all": "764441b51ca11ca09bfb0fa6cd3df9e3",
+      "hog_svm/main": "19f68ab3f76376f33ed400229f169798"
+    },
+    "evaluator_sha256": "fa7a9adfb3d75db489bb07d7ca29dca0b99d529c9e6d69c49ec4f46f74d8ff09"
+  },
+  "result_pairs": 8
+}

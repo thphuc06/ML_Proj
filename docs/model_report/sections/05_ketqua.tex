@@ -33,30 +33,129 @@ CLIP + Logistic & \texttt{main} & 0.7063 [0.6457, 0.7452] & 0.5143 [0.3750, 0.60
 
 Chênh lệch macro-F1 \texttt{all} trừ \texttt{main} là 0.0185 với HOG + SVM (CI ghép cặp [0.0140, 0.0337]), 0.0468 với ResNet-18 ([0.0000, 0.0870]) và 0.0771 với CLIP ([0.0097, 0.1501]). Recall của HOG + SVM giảm từ 0.6000 xuống 0.5429 khi dùng \texttt{all}. Hai bản CLIP đồng thời đổi loại head, nên mức chênh lệch gộp cả tác động của tập train và head. Chỉ ba đường được lấy mẫu lại. Nhiễu nhãn và sự khác biệt giữa ảnh làm giàu và tập chính giới hạn khả năng suy rộng (Mục~\ref{sec:limits}).
 
-\subsection{Dấu hiệu quá khớp và thiếu khớp từ log huấn luyện}
+\subsection{Kết quả test chính thức}
+
+Lần chạy chính thức đánh giá 459 ảnh thuộc 4 đường, gồm 47 ảnh Bị chặn. Lần chạy dùng tag \texttt{models-frozen} (commit \texttt{e046c67be64c}). Cả tám bản dùng ngưỡng đã lưu từ validation. CI 95\% được tính từ 1\,000 mẫu bootstrap theo đường với seed 42. Số đường và số ảnh Bị chặn nhỏ giới hạn độ chính xác của các khoảng này. Mục~\ref{sec:limits} trình bày thêm về nhiễu nhãn.
 
 \begin{table}[htbp]
 \centering
-\caption{Macro-F1 train và validation đọc từ log của các bản đóng băng}
-\label{tab:r2-train}
+\caption{Chỉ số test chính thức của tám bản đóng băng. Precision, recall và F1 lớp đều tính cho lớp Bị chặn.}
+\label{tab:r2-test}
 \small
-\begin{tabular}{@{}llrcc@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llcccccc@{}}
 \toprule
-Mô hình & Tập train & Epoch hoặc cỡ tập & Train & Val \\
+Mô hình & Train & Acc. & Prec. & Recall & F1 & Macro-F1 [CI 95\%] & AP \\
 \midrule
-HOG + SVM (RBF) & \texttt{all}  & 2\,509 & 0.7412 & 0.6180 \\
-HOG + SVM (RBF) & \texttt{main} & 1\,114 & 0.7856 & 0.6700 \\
-ResNet-18       & \texttt{all}  & 16 & 1.0000 & 0.8267 \\
-ResNet-18       & \texttt{main} & 4  & 0.9812 & 0.8084 \\
-CLIP + MLP      & \texttt{all}  & 8  & 0.8232 & 0.7835 \\
-CLIP + Logistic & \texttt{main} & 1  & 0.6647 & 0.7063 \\
+Baseline & \texttt{all} & 0.8976 & 0.0000 & 0.0000 & 0.0000 & 0.4730 [0.4484, 0.4842] & 0.1024 \\
+Baseline & \texttt{main} & 0.8976 & 0.0000 & 0.0000 & 0.0000 & 0.4730 [0.4484, 0.4842] & 0.1024 \\
+HOG + SVM & \texttt{all} & 0.8715 & 0.3421 & 0.2766 & 0.3059 & 0.6175 [0.5402, 0.6608] & 0.3388 \\
+HOG + SVM & \texttt{main} & 0.8584 & 0.3500 & 0.4468 & 0.3925 & 0.6562 [0.6349, 0.6763] & 0.3490 \\
+ResNet-18 & \texttt{all} & 0.9346 & 0.7297 & 0.5745 & 0.6429 & 0.8034 [0.7793, 0.8317] & 0.7120 \\
+ResNet-18 & \texttt{main} & 0.9172 & 0.6452 & 0.4255 & 0.5128 & 0.7338 [0.6701, 0.7756] & 0.5396 \\
+CLIP + MLP & \texttt{all} & 0.8976 & 0.5000 & 0.5106 & 0.5053 & 0.7241 [0.6758, 0.8106] & 0.4907 \\
+CLIP + Logistic & \texttt{main} & 0.8192 & 0.2632 & 0.4255 & 0.3252 & 0.6104 [0.5691, 0.6291] & 0.3249 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Bảng~\ref{tab:r2-train} dùng dòng có cỡ tập lớn nhất của đường học RBF và epoch đã chọn của ResNet-18 và CLIP. HOG + SVM dùng ngưỡng 0 trong log, còn ResNet-18 dùng 0.5. Bảng~\ref{tab:r2-val} dùng ngưỡng đã tối ưu trên validation cho từng bản.
 
-ResNet-18 có chênh lệch train--val lớn nhất trong log ở cả hai biến thể, dù đã dùng dừng sớm. Đây là dấu hiệu quá khớp cần kiểm tra trên test. HOG + SVM có điểm train và val trong log thấp hơn ResNet-18, cho thấy mức khớp hạn chế hơn trên train và có thể thiếu khớp ở ngưỡng dùng trong log. Với CLIP, bản MLP có khoảng cách train--val nhỏ. Bản Logistic có điểm train thấp hơn val, nên riêng chênh lệch này chưa đủ để kết luận quá khớp.
+Macro-F1 cao nhất trên test là 0.8034 với ResNet-18 (\texttt{all}). Demo giữ ResNet-18 \texttt{all} theo lựa chọn trên validation. Bản này đạt macro-F1 test 0.8034, so với 0.8667 trên validation, và phát hiện 27/47 ảnh Bị chặn. HOG + SVM đảo thứ hạng hai biến thể so với validation: bản dùng tập chính có macro-F1 và recall Bị chặn cao hơn trên test. Hai bản CLIP đồng thời thay đổi head.
 
-% R2 điền sau lần chạy test chính thức: SHA, thời gian/ảnh, bảng test 8 dòng
-% từ runs/test/, CI ghép cặp, ma trận nhầm lẫn, đường PR và đối chiếu train/val/test.
+\begin{table}[htbp]
+\centering
+\caption{Ma trận nhầm lẫn và CI recall lớp Bị chặn trên test. TN và FP là ảnh thật Không bị chặn, FN và TP là ảnh thật Bị chặn.}
+\label{tab:r2-test-cm}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrrrrc@{}}
+\toprule
+Mô hình & Train & TN & FP & FN & TP & CI recall 95\% \\
+\midrule
+Baseline & \texttt{all} & 412 & 0 & 47 & 0 & [0.0000, 0.0000] \\
+Baseline & \texttt{main} & 412 & 0 & 47 & 0 & [0.0000, 0.0000] \\
+HOG + SVM & \texttt{all} & 387 & 25 & 34 & 13 & [0.1538, 0.3953] \\
+HOG + SVM & \texttt{main} & 373 & 39 & 26 & 21 & [0.3654, 0.5263] \\
+ResNet-18 & \texttt{all} & 402 & 10 & 20 & 27 & [0.4762, 0.6538] \\
+ResNet-18 & \texttt{main} & 401 & 11 & 27 & 20 & [0.3077, 0.5000] \\
+CLIP + MLP & \texttt{all} & 388 & 24 & 23 & 24 & [0.3182, 0.6800] \\
+CLIP + Logistic & \texttt{main} & 356 & 56 & 27 & 20 & [0.2692, 0.6486] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{table}[htbp]
+\centering
+\caption{Chênh lệch macro-F1 test theo bootstrap ghép cặp theo đường (\texttt{all} trừ \texttt{main})}
+\label{tab:r2-test-paired}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Mô hình & $\Delta$ macro-F1 & CI 95\% \\
+\midrule
+Baseline & 0.0000 & [0.0000, 0.0000] \\
+HOG + SVM & -0.0387 & [-0.1226, 0.0006] \\
+ResNet-18 & 0.0697 & [0.0036, 0.1400] \\
+CLIP & 0.1137 & [0.0490, 0.1858] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.49\linewidth]{../../runs/test/figures/vi/pr_all.pdf}\hfill
+\includegraphics[width=.49\linewidth]{../../runs/test/figures/vi/pr_main.pdf}
+\caption{Đường precision--recall trên test của \texttt{all} (trái) và \texttt{main} (phải).}
+\label{fig:r2-test-pr}
+\end{figure}
+
+
+Thời gian đều được đo trong lần chạy chính thức trên cùng CPU Intel Core i5-13420H. Mỗi số là thời gian gọi dự đoán chia cho số ảnh, bao gồm đọc và tiền xử lý ảnh, cùng thời gian khởi tạo tiến trình xử lý nếu có trong lần gọi. Khoảng đo bắt đầu sau khi nạp mô hình và kết thúc trước khi tính khoảng tin cậy.
+
+\begin{table}[htbp]
+\centering
+\caption{Thời gian dự đoán trung bình trên CPU (ms/ảnh)}
+\label{tab:r2-test-time}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Mô hình & \texttt{all} & \texttt{main} \\
+\midrule
+HOG + SVM & 172.17 & 4.12 \\
+ResNet-18 & 30.18 & 74.93 \\
+CLIP & 167.89 & 179.83 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Đối chiếu train, validation và test}
+
+\begin{table}[htbp]
+\centering
+\caption{Macro-F1 trong log huấn luyện và trong dự đoán validation, test đã đóng băng}
+\label{tab:r2-train}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrcccc@{}}
+\toprule
+Mô hình & Train & Epoch hoặc cỡ tập & Train log & Val log & Val$^\ast$ & Test$^\ast$ \\
+\midrule
+HOG + SVM & \texttt{all} & 2\,509 & 0.7412 & 0.6180 & 0.7434 & 0.6175 \\
+HOG + SVM & \texttt{main} & 1\,114 & 0.7856 & 0.6700 & 0.7249 & 0.6562 \\
+ResNet-18 & \texttt{all} & 16 & 1.0000 & 0.8267 & 0.8667 & 0.8034 \\
+ResNet-18 & \texttt{main} & 4 & 0.9812 & 0.8084 & 0.8199 & 0.7338 \\
+CLIP + MLP & \texttt{all} & 8 & 0.8232 & 0.7835 & 0.7835 & 0.7241 \\
+CLIP + Logistic & \texttt{main} & 1 & 0.6647 & 0.7063 & 0.7063 & 0.6104 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+Các dòng log là cỡ tập RBF lớn nhất và epoch được chọn của ResNet-18 và CLIP. Ngưỡng trong log HOG + SVM là 0 và của ResNet-18 là 0.5. Các cột có dấu sao dùng ngưỡng lưu theo Bảng~\ref{tab:r2-val}. Baseline lớp đa số không có log huấn luyện.
+
+ResNet-18 có chênh lệch train--val lớn nhất trong log, dù đã dùng dừng sớm. Thay đổi từ validation sang test ở ngưỡng đóng băng phù hợp với mức khái quát hóa yếu hơn trên các đường giữ riêng. Log HOG + SVM cho thấy mức khớp trên train còn hạn chế tại ngưỡng trong log. Hai head CLIP có chênh lệch train--val nhỏ hoặc đảo chiều. Kết quả trên tập giữ riêng cũng phụ thuộc vào các đường và ảnh Bị chặn trong từng tập.
