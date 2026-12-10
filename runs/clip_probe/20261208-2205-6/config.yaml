@@ -1,0 +1,36 @@
+seed: 42
+subset: all
+image_size: 224
+clip_model: openai/clip-vit-base-patch16
+clip_revision: 57c216476eefef5ab752ec549e440a49ae4ae5f3
+head: mlp
+mlp:
+  hidden: 256
+  dropout: 0.2
+batch_size: 64
+embedding_batch_size: 16
+cpu_threads: 6
+epochs: 50
+patience: 8
+optimizer: adam
+lr: 0.001
+weight_decay: 0.01
+class_weight: balanced
+purpose: tuning
+result:
+  best_epoch: 9
+  epochs_run: 17
+  train_count: 2509
+  train_positives: 695
+  pos_weight: 2.610071942446043
+  embedding_dim: 512
+  head_params: 131585
+  weights: head.pt
+  weights_md5: 6160ab20724e76fb404ca9eed7acdf06
+model: clip_probe
+git_commit: 54b286224bd3e5bea823e7a8070791ebe4625481
+git_dirty: true
+split_md5: 047459a9a93350e634d6a385e6b919f4
+python: 3.13.16
+torch: 2.11.0+cpu
+gpu: none

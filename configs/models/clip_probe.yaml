@@ -1,16 +1,20 @@
-# CLIP embeddings + MLP head (owner: R5). Values are starting defaults, not tuned results.
+# CLIP embeddings with Logistic or MLP head (R5). Defaults are the first tuning trial.
 # No horizontal flip anywhere: every crop looks at the right-hand side of the vehicle.
 seed: 42
 subset: all            # all = main set + pilot + train_extra; main = main set + pilot
 image_size: 224
-clip_model: openai/clip-vit-base-patch32  # Hugging Face id of the frozen image encoder
+clip_model: openai/clip-vit-base-patch16
+clip_revision: 57c216476eefef5ab752ec549e440a49ae4ae5f3
+head: logistic
 mlp:
   hidden: 256          # width of the single hidden layer
   dropout: 0.2
 batch_size: 64
+embedding_batch_size: 16
+cpu_threads: 6
 epochs: 50             # upper bound, with early stopping
 patience: 8
-optimizer: adamw
+optimizer: adam
 lr: 1.0e-3             # tune on val
 weight_decay: 1.0e-2
 class_weight: balanced

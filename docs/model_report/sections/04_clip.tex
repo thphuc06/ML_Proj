@@ -1,31 +1,155 @@
-% ==============================================================================
-% CLIP + MLP  (phụ trách: R5)
-% ==============================================================================
-\section{CLIP + MLP}
+\section{CLIP với bộ phân loại Logistic và MLP}
 \label{sec:clip}
 
-% DÀN Ý (viết dưới mỗi mục, giữ thứ tự để ba mô hình so được với nhau)
-%
-% \subsection{Lý do chọn}
-%
-% \subsection{Embedding và đầu phân loại}
-%
-% \subsection{Tiền xử lý riêng}
-%   Kích thước và chuẩn hóa của CLIP; bộ mã hóa đóng băng. Không lật ảnh ngang (ảnh luôn nhìn về phía phải xe).
-%
-% \subsection{Hàm mất mát và bộ tối ưu}
-%   BCE có trọng số lớp, AdamW, early stopping.
-%
-% \subsection{Siêu tham số và cách tinh chỉnh}
-%   Bảng: tham số, các giá trị đã thử, giá trị chọn (từ runs/clip_probe/tuning_log.csv). Chỉ chọn trên val.
-%
-% \subsection{Learning curve và nhận xét}
-%   Hình: runs/clip_probe/<run>/learning_curves.pdf; nói rõ underfit hay overfit và dấu hiệu.
-%
-% \subsection{Kết quả trên val, hai biến thể}
-%   Biến thể --subset all (kèm ảnh bổ sung) và --subset main: accuracy, P/R/F1 lớp Bị chặn,
-%   macro-F1, PR-AUC, khoảng tin cậy bootstrap theo đường, ma trận nhầm lẫn.
-%
-% \subsection{Các ca sai}
-%   3 đến 5 ảnh val bị đoán sai: nhãn thật, dự đoán, điểm số, nguyên nhân khả dĩ.
-%   Chú thích nguồn ảnh bằng \cc.
+\subsection{Lý do chọn mô hình}
+
+Ba họ mô hình của đồ án trả lời ba câu hỏi khác nhau: HOG + SVM kiểm tra đặc trưng thiết kế thủ công, ResNet-18 kiểm tra việc học đặc trưng từ chính dữ liệu vỉa hè, còn mô hình trong mục này kiểm tra liệu đặc trưng học sẵn từ một tập ảnh rất lớn có chuyển giao được sang bài toán vỉa hè TP.HCM hay không. Mô hình gồm bộ mã hóa ảnh CLIP giữ nguyên trọng số và một đầu phân loại nhỏ được huấn luyện trên nhãn của nhóm. Bốn đoạn đầu dưới đây nêu lý do chọn CLIP, đoạn cuối giải thích vì sao dùng phiên bản ViT-B/16.
+
+\textbf{Dữ liệu gán nhãn ít:} Train\_all có 2.509 ảnh với 695 ảnh Bị chặn, còn train\_main chỉ có 1.114 ảnh với 118 ảnh Bị chặn. Huấn luyện lại hàng chục triệu tham số trên lượng ảnh này dễ dẫn tới quá khớp. Khi giữ nguyên bộ mã hóa, số tham số cần học chỉ còn từ 513 đến 131.585, tùy đầu phân loại.
+
+\textbf{Đặc trưng mang nội dung ngữ nghĩa:} CLIP được huấn luyện trên khoảng 400 triệu cặp ảnh và văn bản lấy từ Internet, bằng cách kéo mỗi ảnh lại gần câu mô tả đúng của nó và đẩy xa các câu còn lại~\cite{radford2021clip}. Vì vậy vector của CLIP mã hóa các vật thể và bối cảnh có thể gọi tên được, như xe máy, quầy hàng, người đi bộ hay mặt đường. Đây cũng là các yếu tố người gán nhãn dựa vào để quyết định vỉa hè có bị chặn hay không. Các tác giả CLIP đánh giá chất lượng đặc trưng bằng chính cách đặt một bộ phân loại tuyến tính lên bộ mã hóa đóng băng (linear probe), nên thiết kế của mục này bám theo quy trình đã được kiểm chứng.
+
+\textbf{Chi phí tính toán thấp:} Mỗi ảnh chỉ đi qua bộ mã hóa một lần, và vector được lưu lại để dùng cho mọi lượt tinh chỉnh. Toàn bộ 24 cấu hình được huấn luyện trên CPU, không cần GPU.
+
+\textbf{Tránh kết quả lạc quan giả:} Ảnh bơm của train được chọn bằng embedding DINOv2 kết hợp hồi quy logistic, nên ảnh dương của train đã thiên về không gian đặc trưng của DINOv2. Dùng lại DINOv2 làm đặc trưng sẽ cho kết quả đẹp hơn thực tế, nên nhóm chọn CLIP, đúng như đề cương.
+
+\textbf{Chọn phiên bản ViT-B/16:} Với ảnh $224\times224$, ViT-B/16 chia ảnh thành 196 ô $16\times16$, gấp bốn lần số ô của ViT-B/32. Ô nhỏ hơn giữ được chi tiết của những lối đi hẹp, vốn dễ mất khi ảnh bị thu nhỏ. Bộ mã hóa ảnh của ViT-L/14 có khoảng 300 triệu tham số, gấp khoảng 3,5 lần ViT-B/16, và cần GPU để chạy trong thời gian của đồ án, nên không được dùng. Hai đầu phân loại được so sánh: Logistic là linear probe chuẩn, còn MLP một lớp ẩn kiểm tra liệu một ranh giới phi tuyến có tách hai lớp tốt hơn hay không.
+
+\subsection{Kiến trúc}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=1.1cm, inner sep=5pt},
+  arrow/.style={-stealth, line width=1.1pt}]
+  \node[box, anchor=west] (x) at (0,0) {Ảnh RGB\\$224\times224$};
+  \node[box, anchor=west, fill=gray!15, dashed] (e) at ([xshift=9mm]x.east) {CLIP ViT-B/16\\đóng băng};
+  \node[box, anchor=west] (z) at ([xshift=9mm]e.east) {Vector 512 chiều\\chuẩn L2};
+  \node[box, anchor=south west, fill=green!11, text width=3.0cm] (l) at ([xshift=14mm,yshift=2mm]z.east) {Logistic\\Linear $512\to 1$};
+  \node[box, anchor=north west, fill=green!11, text width=3.0cm] (m) at ([xshift=14mm,yshift=-2mm]z.east) {MLP\\Linear $512\to h$\\ReLU, Dropout\\Linear $h\to1$};
+  \coordinate (h) at (l.east |- z.east);
+  \node[box, anchor=west] (y) at ([xshift=14mm]h) {Sigmoid\\$P(\text{Bị chặn})$};
+  \draw[arrow] (x.east) -- (e.west);
+  \draw[arrow] (e.east) -- (z.west);
+  \draw[arrow] (z.east) -- (l.west); \draw[arrow] (z.east) -- (m.west);
+  \draw[arrow] (l.east) -- (y.west); \draw[arrow] (m.east) -- (y.west);
+\end{tikzpicture}}
+\caption{Kiến trúc CLIP + đầu phân loại. Khối nét đứt giữ nguyên trọng số; các khối màu xanh được huấn luyện. Mỗi lượt chạy huấn luyện một trong hai đầu phân loại.}
+\label{fig:clip-arch}
+\end{figure}
+
+Hình~\ref{fig:clip-arch} trình bày luồng xử lý. Bộ mã hóa ảnh ViT-B/16 cắt ảnh thành 196 ô $16\times16$, thêm một token tổng hợp \texttt{[CLS]} và đưa cả chuỗi qua 12 lớp Transformer, mỗi lớp có 12 đầu attention, chiều ẩn 768 và hàm kích hoạt QuickGELU. Biểu diễn của token \texttt{[CLS]} được chiếu tuyến tính xuống 512 chiều rồi chuẩn hóa L2. Bộ mã hóa có 86.192.640 tham số, tính cả phép chiếu, và toàn bộ được giữ nguyên khi học.
+
+Đầu Logistic là một lớp Linear $512\to1$ với 513 tham số. Đầu MLP gồm Linear $512\to h$, ReLU, Dropout và Linear $h\to1$, tổng cộng $514h+1$ tham số; với $h=64$ của bản được chọn là 32.897 tham số. Cả hai đầu cho ra một logit, và sigmoid biến logit thành xác suất ảnh thuộc lớp Bị chặn. Số tham số được đếm trực tiếp từ mô hình PyTorch.
+
+\subsection{Tiền xử lý và huấn luyện}
+
+Ảnh RGB lấy từ bản cắt gốc, thu về $224\times224$ bằng nội suy bicubic và chuẩn hóa theo trung bình $(0{,}4815;\,0{,}4578;\,0{,}4082)$ và độ lệch chuẩn $(0{,}2686;\,0{,}2613;\,0{,}2758)$ của CLIP. Ảnh cắt vuông và phép cắt giữa giữ toàn bộ ảnh sau resize. Quy trình giữ nguyên hướng ảnh và tiền xử lý giống nhau ở train và suy luận. Các vector 512 chiều được chuẩn hóa L2 rồi lưu theo mã ảnh để dùng lại giữa các lượt thử.
+
+Đầu phân loại học bằng Adam với batch 64, tối đa 50 epoch. Hàm mất mát là binary cross-entropy, vì đầu ra là một xác suất qua sigmoid cho bài toán nhị phân và hàm này cũng là log-likelihood âm của mô hình Bernoulli. Lớp Bị chặn chỉ chiếm 27,7\% train\_all và 10,6\% train\_main. Nếu không bù, mất mát bị lớp Còn lối đi chi phối và mô hình có xu hướng đoán 0. Vì vậy mỗi ảnh dương nhận trọng số $n_0/n_1$, bằng 2,610 với train\_all (695/2.509 ảnh dương) và 8,441 với train\_main (118/1.114 ảnh dương), để tổng đóng góp của hai lớp vào mất mát bằng nhau. Adam được chọn vì hội tụ nhanh mà không cần tinh chỉnh kỹ learning rate trên một đầu phân loại nhỏ. Weight decay được cộng vào gradient như điều chuẩn L2. Learning rate giữ cố định trong suốt quá trình học và không dùng scheduler: đầu phân loại chỉ có tối đa 131.585 tham số và đạt epoch tốt nhất không muộn hơn epoch 20 ở mọi cấu hình, nên early stopping đã giới hạn số bước cập nhật. Cuối mỗi epoch, ngưỡng tối đa macro-F1 được chọn trên validation. Trọng số của epoch tốt nhất được giữ lại. Quá trình dừng sau tám epoch liên tiếp mà macro-F1 validation chưa tăng. Chỉ số trên train được tính lại ở chế độ đánh giá với cùng ngưỡng của epoch đó.
+
+\subsection{Tinh chỉnh siêu tham số}
+
+Tìm kiếm ngẫu nhiên dùng seed 42 và chạy 24 cấu hình, sáu cho mỗi tổ hợp đầu phân loại và biến thể dữ liệu. Cấu hình mặc định là lượt đầu, sau đó lấy mẫu không lặp từ không gian gồm learning rate $\{0{,}001;\,0{,}003;\,0{,}01;\,0{,}03\}$ và weight decay $\{0;\,10^{-4};\,10^{-3};\,10^{-2}\}$. MLP thử thêm kích thước ẩn $\{64;\,128;\,256\}$ và dropout $\{0;\,0{,}2;\,0{,}4\}$. Với mỗi biến thể, lấy ứng viên macro-F1 cao nhất của mỗi đầu và so bằng bootstrap ghép cặp theo tuyến đường trên 242 ảnh validation. Bảng~\ref{tab:clip-hparams} tóm tắt không gian tìm kiếm và giá trị được chọn.
+
+\begin{table}[htbp]\centering
+\caption{Siêu tham số của CLIP + đầu phân loại: các giá trị đã thử trong Random Search và giá trị được chọn cho hai bản đóng băng}\label{tab:clip-hparams}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}Xlcc}
+\toprule
+Siêu tham số & Giá trị đã thử & train\_all (MLP) & train\_main (Logistic) \\
+\midrule
+Đầu phân loại & Logistic, MLP & MLP & Logistic \\
+Learning rate & 0,001; 0,003; 0,01; 0,03 & 0,03 & 0,01 \\
+Weight decay & 0; $10^{-4}$; $10^{-3}$; $10^{-2}$ & 0 & $10^{-3}$ \\
+Số nút ẩn (chỉ MLP) & 64; 128; 256 & 64 & -- \\
+Dropout (chỉ MLP) & 0; 0,2; 0,4 & 0,2 & -- \\
+\midrule
+Epoch tốt nhất / số epoch đã chạy & -- & 8 / 16 & 1 / 9 \\
+Ngưỡng quyết định & -- & 0,701 & 0,516 \\
+Số tham số được huấn luyện & -- & 32.897 & 513 \\
+\bottomrule
+\end{tabularx}
+\note{cố định ở mọi lượt: encoder CLIP ViT-B/16 đóng băng, ảnh $224\times224$, Adam, batch 64, tối đa 50 epoch, dừng sớm sau 8 epoch không tăng macro-F1 validation, không dùng scheduler, binary cross-entropy với trọng số dương $n_0/n_1$, seed 42.}
+\end{table}
+
+Kết quả so sánh dẫn tới hai lựa chọn khác nhau cho hai biến thể dữ liệu. Trên train\_all, MLP đạt macro-F1 $0{,}783$, còn Logistic đạt $0{,}729$. Hiệu là $+0{,}055$ với khoảng tin cậy 95\% $[+0{,}011;\,+0{,}084]$. Bản đóng băng chọn MLP 64 nút ẩn, dropout $0{,}2$, learning rate $0{,}03$ và weight decay 0. Đầu này có 32.897 tham số. Trên train\_main, MLP đạt $0{,}717$ và Logistic đạt $0{,}706$. Hiệu $+0{,}011$ có khoảng $[-0{,}047;\,+0{,}063]$ chứa 0, nên giữ Logistic với learning rate $0{,}01$ và weight decay $10^{-3}$.
+
+\subsection{Đường học}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.95\linewidth}\centering
+\includegraphics[width=\linewidth]{clip_learning_curves_all.pdf}
+\caption{CLIP + MLP, train\_all}
+\end{subfigure}
+
+\begin{subfigure}{0.95\linewidth}\centering
+\includegraphics[width=\linewidth]{clip_learning_curves_main.pdf}
+\caption{CLIP + Logistic, train\_main}
+\end{subfigure}
+\caption{Loss có trọng số, accuracy và macro-F1 theo epoch. Đường đứt là train, đường liền là validation.}
+\label{fig:clip-curves}
+\end{figure}
+
+Hai điểm cần lưu ý khi đọc đường học. Loss train và validation dùng cùng trọng số dương $n_0/n_1$ của tập train, trong khi train có 27,7\% ảnh dương và validation có 14,5\%. Vì vậy mức loss của hai tập không so sánh trực tiếp được, chỉ xu hướng trong cùng một lượt chạy có ý nghĩa. Ngoài ra, ngưỡng được chọn lại trên validation ở mỗi epoch và áp cho cả train, nên accuracy và macro-F1 có thể thay đổi đột ngột khi ngưỡng dịch chuyển. Trọng số dương và tỷ lệ lớp cũng khác nhau giữa hai biến thể, nên không so sánh đường loss giữa hai lượt chạy.
+
+Với biến thể train\_all, loss train giảm từ $0{,}669$ ở epoch 1 xuống $0{,}514$ ở epoch 8 và còn $0{,}390$ ở epoch 15. Loss validation thấp nhất ở epoch 6 ($0{,}571$), giữ quanh $0{,}58$ đến epoch 8, sau đó tăng và dao động trong khoảng $0{,}59$-$0{,}79$ ở các epoch 9-16. Macro-F1 train tăng từ $0{,}823$ lên $0{,}869$, còn macro-F1 validation không vượt mức $0{,}783$ của epoch 8. Khoảng cách giữa hai tập tăng từ $0{,}04$ lên $0{,}10$. Đây là dấu hiệu quá khớp sau epoch 8. Early stopping giữ trọng số epoch 8 trước khi khoảng cách này mở rộng, và dropout $0{,}2$ là biện pháp điều chuẩn còn lại vì cấu hình được chọn có weight decay bằng 0. Với learning rate $0{,}03$, các đường dao động rõ: loss train tăng từ $0{,}679$ lên $0{,}743$ ở epoch 3, loss validation lên $0{,}790$ ở epoch 12. Các cấu hình MLP có learning rate $0{,}001$-$0{,}003$ chỉ đạt macro-F1 validation $0{,}734$-$0{,}761$.
+
+Biến thể train\_main cho diễn biến ngược lại. Macro-F1 validation cao nhất ngay ở epoch 1 ($0{,}706$) rồi dao động trong khoảng $0{,}689$-$0{,}702$, nên quá trình dừng ở epoch 9 và giữ trọng số epoch 1. Trong khi đó, loss validation vẫn giảm đều từ $1{,}361$ xuống $1{,}183$ và macro-F1 train tăng từ $0{,}665$ lên $0{,}701$ ở epoch 5. Tại epoch được chọn, macro-F1 train ($0{,}665$) thấp hơn validation ($0{,}706$), cho thấy đầu phân loại chưa khớp hết dữ liệu train, tức là thiếu khớp. Nguyên nhân chính nằm ở tiêu chí dừng. Validation chỉ có 35 ảnh dương, nên chỉ một ảnh dương đổi dự đoán đã làm macro-F1 thay đổi khoảng $0{,}01$, và tín hiệu này nhiễu hơn loss. Ba trong sáu cấu hình Logistic trên train\_main cũng có epoch tốt nhất là 1. Accuracy train giảm từ $0{,}875$ xuống $0{,}809$ ở epoch 8 do ngưỡng được chọn lại, không phản ánh mô hình kém đi. Dừng sớm theo loss validation hoặc theo trung bình trượt của macro-F1 có thể khắc phục hiện tượng này, nhưng không được thử vì giới hạn số lượt tinh chỉnh.
+
+\subsection{Kết quả validation}
+
+\begin{table}[htbp]\centering
+\caption{Kết quả hai bản đóng băng trên 242 ảnh validation, gồm 35 ảnh bị chặn ở ba tuyến đường. Khoảng tin cậy macro-F1 lấy mẫu theo tuyến đường.}
+\label{tab:clip-val}
+\begin{tabular}{lcc}
+\toprule
+Chỉ số & train\_all, MLP & train\_main, Logistic \\
+\midrule
+Accuracy & 0,897 & 0,851 \\
+Precision lớp Bị chặn & 0,656 & 0,486 \\
+Recall lớp Bị chặn & 0,600 & 0,514 \\
+F1 lớp Bị chặn & 0,627 & 0,500 \\
+Macro-F1 [KTC 95\%] & 0,783 [0,709-0,847] & 0,706 [0,646-0,745] \\
+PR-AUC & 0,579 & 0,481 \\
+Ngưỡng & 0,701 & 0,516 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.46\linewidth}\centering
+\includegraphics[width=\linewidth]{clip_confusion_all.pdf}
+\caption{train\_all}
+\end{subfigure}\hfill
+\begin{subfigure}{0.46\linewidth}\centering
+\includegraphics[width=\linewidth]{clip_confusion_main.pdf}
+\caption{train\_main}
+\end{subfigure}
+\caption{Ma trận nhầm lẫn ở ngưỡng đã chọn. Tỷ lệ phần trăm tính theo từng hàng nhãn thật.}
+\label{fig:clip-confusion}
+\end{figure}
+
+Bản train\_all tìm được 21/35 ảnh bị chặn và báo nhầm 11/207 ảnh còn lối đi. Bản train\_main tìm được 18/35 và báo nhầm 19/207. Hiệu macro-F1 train\_all trừ train\_main là $+0{,}077$ (khoảng bootstrap ghép cặp $[+0{,}010;\,+0{,}150]$). Đây là hiệu của hai cấu hình được chọn theo cùng quy trình trên ba đường validation. Cả dữ liệu huấn luyện lẫn đầu phân loại đều thay đổi giữa hai bản.
+
+\subsection{Ca dự đoán sai}
+
+Bảng~\ref{tab:clip-errors} trình bày bốn ca train\_all đoán sai kèm giả thuyết từ quan sát ảnh. Nhãn 1 là Bị chặn, nhãn 0 là Còn lối đi.
+
+\begin{table}[htbp]\centering
+\caption{Bốn ca sai trên validation của train\_all tại ngưỡng 0,701.}
+\label{tab:clip-errors}
+\begin{tabularx}{\linewidth}{lrrrX}
+\toprule
+Mã ảnh & Thật & Đoán & Điểm & Quan sát \\
+\midrule
+\texttt{2897ff35} & 1 & 0 & 0,441 & Gốc cây và một xe máy chia lối đi thành các khoảng hẹp. \\
+\texttt{bac93c20} & 1 & 0 & 0,433 & Phần đường ở giao lộ chiếm phần lớn khung hình. Vỉa hè có hàng quán nằm sát rìa phải. \\
+\texttt{09c45603} & 0 & 1 & 0,722 & Xe máy nổi bật ở tiền cảnh đang ở dưới lòng đường. \\
+\texttt{c96295f9} & 0 & 1 & 0,775 & Xe đậu sát quầy hàng dưới mái che. Một dải gạch trống vẫn hiện rõ bên trái. \\
+\bottomrule
+\end{tabularx}
+\end{table}

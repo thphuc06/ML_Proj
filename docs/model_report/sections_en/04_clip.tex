@@ -1,34 +1,155 @@
-% ==============================================================================
-% CLIP EMBEDDINGS + HEAD  (owner: R5)
-% Vietnamese counterpart: sections/04_clip.tex. This English file is the submitted edition.
-% ==============================================================================
-\section{CLIP + MLP}
+\section{CLIP with Logistic and MLP classifiers}
 \label{sec:clip}
 
-% OUTLINE (write under each heading; keep the order so the three models can be compared)
-%
-% \subsection{Why this model}
-%
-% \subsection{Embeddings and classifier head}
-%
-% \subsection{Model-specific preprocessing}
-%   CLIP ViT-B/16 size and normalisation; the encoder is frozen. No horizontal flip (the crop always looks to the right of the vehicle).
-%   Also fill this model's row of Table~\ref{tab:preprocess} in sections_en/01_dulieu.tex (ask R1).
-%
-% \subsection{Loss and optimiser}
-%   Class-weighted binary cross-entropy, Adam/AdamW, early stopping. Rename the section to CLIP + Logistic if the logistic head is chosen.
-%
-% \subsection{Hyperparameters and tuning}
-%   Table: parameter, values tried, value chosen (from runs/clip_probe/tuning_log.csv). Chosen on val only.
-%
-% \subsection{Learning curves}
-%   Figure: plot_learning_curves(..., lang="en"); loss, accuracy and macro-F1 on train and val; say whether
-%   the model underfits or overfits and why. Train has 27.7% blocked images and val 14.5%, so part of the
-%   train/val loss gap comes from the class balance.
-%
-% \subsection{Validation results, two train variants}
-%   train_all (--subset all) and train_main (--subset main): accuracy, P/R/F1 of the blocked class,
-%   macro-F1, PR-AUC, street bootstrap intervals, confusion matrix.
-%
-% \subsection{Errors}
-%   3 to 5 val images predicted wrongly: true label, prediction, score, likely cause. Credit images with \cc.
+\subsection{Motivation}
+
+The three model families of the project answer three different questions: HOG + SVM tests hand-crafted features, ResNet-18 tests features learned from the sidewalk data itself, and the model in this section tests whether features learned in advance from a very large image collection transfer to sidewalks in Ho Chi Minh City. The model combines a CLIP image encoder with frozen weights and a small classifier head trained on the team's labels. The first four paragraphs below give the reasons for choosing CLIP, and the last explains the choice of the ViT-B/16 variant.
+
+\textbf{Few labelled images:} Train\_all has 2,509 images with 695 Blocked images, and train\_main has only 1,114 images with 118 Blocked images. Retraining tens of millions of parameters on so few images invites overfitting. With the encoder frozen, only 513 to 131,585 parameters are learned, depending on the head.
+
+\textbf{Semantic features:} CLIP is trained on about 400 million image--text pairs collected from the Internet by pulling each image towards its own caption and away from the others~\cite{radford2021clip}. Its vectors therefore encode nameable objects and context such as motorbikes, stalls, pedestrians and road surface, which are the cues annotators use to decide whether a sidewalk is blocked. The CLIP authors evaluate representation quality with exactly this design, a linear classifier on the frozen encoder (a linear probe), so this section follows an established protocol.
+
+\textbf{Low computational cost:} Each image passes through the encoder once, and its vector is cached for every tuning trial. All 24 configurations are trained on a CPU without a GPU.
+
+\textbf{Avoiding optimistic results:} The enrichment images in the training set were selected with DINOv2 embeddings and a logistic regression, so training positives are already biased towards the DINOv2 feature space. Reusing DINOv2 as the feature extractor would inflate the results, so the team uses CLIP, as stated in the proposal.
+
+\textbf{Choice of ViT-B/16:} At $224\times224$, ViT-B/16 splits an image into 196 patches of $16\times16$, four times as many as ViT-B/32. Smaller patches preserve the detail of narrow walkways, which is easily lost when the image is downsized. The ViT-L/14 image encoder has about 300 million parameters, roughly 3.5 times as many as ViT-B/16, and needs a GPU to run within the project schedule, so it was not used. Two heads are compared: Logistic is the standard linear probe, and a one-hidden-layer MLP tests whether a non-linear boundary separates the classes better.
+
+\subsection{Architecture}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=1.1cm, inner sep=5pt},
+  arrow/.style={-stealth, line width=1.1pt}]
+  \node[box, anchor=west] (x) at (0,0) {RGB image\\$224\times224$};
+  \node[box, anchor=west, fill=gray!15, dashed] (e) at ([xshift=9mm]x.east) {CLIP ViT-B/16\\frozen};
+  \node[box, anchor=west] (z) at ([xshift=9mm]e.east) {512-D vector\\L2-normalised};
+  \node[box, anchor=south west, fill=green!11, text width=3.0cm] (l) at ([xshift=14mm,yshift=2mm]z.east) {Logistic\\Linear $512\to 1$};
+  \node[box, anchor=north west, fill=green!11, text width=3.0cm] (m) at ([xshift=14mm,yshift=-2mm]z.east) {MLP\\Linear $512\to h$\\ReLU, Dropout\\Linear $h\to1$};
+  \coordinate (h) at (l.east |- z.east);
+  \node[box, anchor=west] (y) at ([xshift=14mm]h) {Sigmoid\\$P(\text{Blocked})$};
+  \draw[arrow] (x.east) -- (e.west);
+  \draw[arrow] (e.east) -- (z.west);
+  \draw[arrow] (z.east) -- (l.west); \draw[arrow] (z.east) -- (m.west);
+  \draw[arrow] (l.east) -- (y.west); \draw[arrow] (m.east) -- (y.west);
+\end{tikzpicture}}
+\caption{Architecture of CLIP with a classifier head. The dashed block keeps its weights; the green blocks are trained. Each run trains one of the two heads.}
+\label{fig:clip-arch}
+\end{figure}
+
+Figure~\ref{fig:clip-arch} shows the processing pipeline. The ViT-B/16 image encoder cuts the image into 196 patches of $16\times16$, adds a summary token \texttt{[CLS]} and passes the sequence through 12 Transformer layers, each with 12 attention heads, hidden size 768 and the QuickGELU activation. The \texttt{[CLS]} representation is linearly projected to 512 dimensions and L2-normalised. The encoder has 86,192,640 parameters, including the projection, all of which stay fixed during training.
+
+The Logistic head is a single Linear $512\to1$ layer with 513 parameters. The MLP head consists of Linear $512\to h$, ReLU, Dropout and Linear $h\to1$, with $514h+1$ parameters in total; the selected $h=64$ gives 32,897 parameters. Both heads output one logit, which a sigmoid turns into the probability that the image is Blocked. Parameter counts come directly from the PyTorch model.
+
+\subsection{Preprocessing and training}
+
+The original square RGB crops are resized to $224\times224$ with bicubic interpolation and normalised using CLIP's mean $(0.4815,0.4578,0.4082)$ and standard deviation $(0.2686,0.2613,0.2758)$. The centre crop retains the full resized image. Training and inference use the same preprocessing and keep the original orientation. The 512-dimensional vectors are L2-normalised and cached by item ID for reuse across trials.
+
+The classifier uses Adam with batches of 64 and at most 50 epochs. The loss is binary cross-entropy, because the output is a single sigmoid probability for a binary task and this loss is the negative log-likelihood of a Bernoulli model. The Blocked class makes up only 27.7\% of train\_all and 10.6\% of train\_main. Without compensation, the loss is dominated by the Passable class and the model tends to predict 0. Each positive is therefore weighted by $n_0/n_1$: 2.610 for train\_all (695 positives out of 2,509 images) and 8.441 for train\_main (118 out of 1,114), so that both classes contribute equally to the total loss. Adam is used because it converges quickly without careful learning-rate tuning on a small head. Weight decay is added to the gradient as L2 regularisation. The learning rate is constant throughout training and no scheduler is used: the head has at most 131,585 parameters and every configuration reaches its best epoch no later than epoch 20, so early stopping already limits the number of updates. After each epoch, the threshold is chosen to maximise validation macro-F1. The weights from the best epoch are retained. Training stops after eight consecutive epochs without an improvement in validation macro-F1. Training-set metrics are recomputed in evaluation mode at the same epoch's threshold.
+
+\subsection{Hyperparameter search}
+
+Random search uses seed 42 and runs 24 configurations, six per combination of head and training variant. The first trial uses defaults. Additional settings are drawn without replacement from learning rates $\{0.001,0.003,0.01,0.03\}$ and weight decays $\{0,10^{-4},10^{-3},10^{-2}\}$. The MLP also varies hidden width $\{64,128,256\}$ and dropout $\{0,0.2,0.4\}$. For each training variant, the top macro-F1 candidate for each head is compared using a paired street bootstrap on the 242 validation images. Table~\ref{tab:clip-hparams} summarises the search space and the selected values.
+
+\begin{table}[htbp]\centering
+\caption{Hyperparameters of CLIP with a classification head: values tried in the random search and values selected for the two frozen models}\label{tab:clip-hparams}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}Xlcc}
+\toprule
+Hyperparameter & Values tried & train\_all (MLP) & train\_main (Logistic) \\
+\midrule
+Head & Logistic, MLP & MLP & Logistic \\
+Learning rate & 0.001, 0.003, 0.01, 0.03 & 0.03 & 0.01 \\
+Weight decay & 0, $10^{-4}$, $10^{-3}$, $10^{-2}$ & 0 & $10^{-3}$ \\
+Hidden units (MLP only) & 64, 128, 256 & 64 & -- \\
+Dropout (MLP only) & 0, 0.2, 0.4 & 0.2 & -- \\
+\midrule
+Best epoch / epochs run & -- & 8 / 16 & 1 / 9 \\
+Decision threshold & -- & 0.701 & 0.516 \\
+Trainable parameters & -- & 32,897 & 513 \\
+\bottomrule
+\end{tabularx}
+\note{fixed in every trial: frozen CLIP ViT-B/16 encoder, $224\times224$ input, Adam, batch size 64, at most 50 epochs, early stopping after 8 epochs without an improvement in validation macro-F1, no scheduler, binary cross-entropy with positive weight $n_0/n_1$, seed 42.}
+\end{table}
+
+The comparison leads to different choices for the two training variants. On train\_all, the MLP reaches macro-F1 $0.783$ and Logistic reaches $0.729$. The difference is $+0.055$ with a 95\% interval of $[+0.011,\,+0.084]$. The frozen MLP has 64 hidden units, dropout $0.2$, learning rate $0.03$ and zero weight decay. Its head has 32,897 parameters. On train\_main, the MLP reaches $0.717$ and Logistic reaches $0.706$. The difference of $+0.011$ has interval $[-0.047,\,+0.063]$, which includes zero. The smaller Logistic head is retained with learning rate $0.01$ and weight decay $10^{-3}$.
+
+\subsection{Learning curves}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.95\linewidth}\centering
+\includegraphics[width=\linewidth]{clip_learning_curves_all.pdf}
+\caption{CLIP + MLP, train\_all}
+\end{subfigure}
+
+\begin{subfigure}{0.95\linewidth}\centering
+\includegraphics[width=\linewidth]{clip_learning_curves_main.pdf}
+\caption{CLIP + Logistic, train\_main}
+\end{subfigure}
+\caption{Weighted loss, accuracy and macro-F1 per epoch. Dashed lines show training and solid lines show validation.}
+\label{fig:clip-curves}
+\end{figure}
+
+Two points matter when reading the curves. Training and validation loss use the same positive weight $n_0/n_1$ taken from the training set, while 27.7\% of training images and 14.5\% of validation images are positive. The loss levels of the two sets are therefore not directly comparable; only trends within one run are meaningful. In addition, the threshold is re-selected on validation at every epoch and applied to the training set as well, so accuracy and macro-F1 can jump when the threshold shifts. Positive weights and class proportions also differ between the two variants, so loss curves are not compared across runs.
+
+For the train\_all variant, training loss falls from $0.669$ at epoch 1 to $0.514$ at epoch 8 and reaches $0.390$ at epoch 15. Validation loss is lowest at epoch 6 ($0.571$), stays near $0.58$ until epoch 8, then rises and fluctuates between $0.59$ and $0.79$ over epochs 9-16. Training macro-F1 increases from $0.823$ to $0.869$, whereas validation macro-F1 never exceeds the $0.783$ of epoch 8. The gap between the two sets widens from $0.04$ to $0.10$. This indicates overfitting after epoch 8. Early stopping retains the epoch-8 weights before the gap widens, and dropout of $0.2$ is the only other regulariser because the selected configuration has zero weight decay. With a learning rate of $0.03$ the curves oscillate visibly: training loss rises from $0.679$ to $0.743$ at epoch 3, and validation loss reaches $0.790$ at epoch 12. MLP configurations with learning rates of $0.001$-$0.003$ reach only $0.734$-$0.761$ validation macro-F1.
+
+The train\_main variant behaves in the opposite way. Validation macro-F1 peaks at epoch 1 ($0.706$) and then fluctuates between $0.689$ and $0.702$, so training stops at epoch 9 and keeps the epoch-1 weights. Meanwhile, validation loss keeps decreasing from $1.361$ to $1.183$, and training macro-F1 rises from $0.665$ to $0.701$ at epoch 5. At the selected epoch, training macro-F1 ($0.665$) is below validation macro-F1 ($0.706$), showing that the head has not yet fitted the training data, that is, underfitting. The main cause is the stopping criterion. Validation contains only 35 positive images, so a single positive image changing prediction moves macro-F1 by about $0.01$, which makes this signal noisier than the loss. Three of the six Logistic configurations on train\_main also have their best epoch at 1. Training accuracy drops from $0.875$ to $0.809$ at epoch 8 because the threshold is re-selected, not because the model deteriorates. Early stopping on validation loss or on a moving average of macro-F1 could address this, but it was not tried because of the tuning budget.
+
+\subsection{Validation results}
+
+\begin{table}[htbp]\centering
+\caption{Frozen models on 242 validation images, including 35 blocked images across three streets. Macro-F1 intervals resample by street.}
+\label{tab:clip-val}
+\begin{tabular}{lcc}
+\toprule
+Metric & train\_all, MLP & train\_main, Logistic \\
+\midrule
+Accuracy & 0.897 & 0.851 \\
+Precision, blocked class & 0.656 & 0.486 \\
+Recall, blocked class & 0.600 & 0.514 \\
+F1, blocked class & 0.627 & 0.500 \\
+Macro-F1 [95\% CI] & 0.783 [0.709-0.847] & 0.706 [0.646-0.745] \\
+PR-AUC & 0.579 & 0.481 \\
+Decision threshold & 0.701 & 0.516 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.46\linewidth}\centering
+\includegraphics[width=\linewidth]{clip_confusion_all.pdf}
+\caption{train\_all}
+\end{subfigure}\hfill
+\begin{subfigure}{0.46\linewidth}\centering
+\includegraphics[width=\linewidth]{clip_confusion_main.pdf}
+\caption{train\_main}
+\end{subfigure}
+\caption{Confusion matrices at the selected thresholds. Percentages are calculated within each true-label row.}
+\label{fig:clip-confusion}
+\end{figure}
+
+The train\_all model finds 21 of 35 blocked images and raises 11 false alarms on 207 passable images. The train\_main model finds 18 of 35 and raises 19 false alarms. The train\_all minus train\_main macro-F1 difference is $+0.077$ (paired bootstrap interval $[+0.010,\,+0.150]$). This difference describes the two configurations selected by the same procedure on three validation streets. Both the training data and the classifier head differ between the configurations.
+
+\subsection{Misclassified examples}
+
+Table~\ref{tab:clip-errors} lists four train\_all errors and observations from reviewing the crops. Label 1 is blocked and label 0 is passable.
+
+\begin{table}[htbp]\centering
+\caption{Four train\_all validation errors at threshold 0.701.}
+\label{tab:clip-errors}
+\begin{tabularx}{\linewidth}{lrrrX}
+\toprule
+Item & True & Pred. & Score & Observation \\
+\midrule
+\texttt{2897ff35} & 1 & 0 & 0.441 & A tree base and a scooter leave several narrow gaps on the sidewalk. \\
+\texttt{bac93c20} & 1 & 0 & 0.433 & The junction fills most of the crop. The sidewalk with storefront activity is near the right edge. \\
+\texttt{09c45603} & 0 & 1 & 0.722 & A prominent foreground scooter is on the roadway. \\
+\texttt{c96295f9} & 0 & 1 & 0.775 & Scooters cluster under the shop awning. An open tiled strip remains visible on the left. \\
+\bottomrule
+\end{tabularx}
+\end{table}
