@@ -2,7 +2,7 @@
 
 Bản kế hoạch soạn ngày 4/12, cập nhật ngày 6/12 theo các quyết định cả nhóm đã chốt.
 Khi hai file khác nhau, [model_decisions.md](model_decisions.md) là bản đúng. Cách chạy code, cấu trúc `runs/` và quy tắc test niêm phong: [src/models/README.md](../src/models/README.md).
-Ô `[x]` là việc đã xong (ngày 6/12).
+Ô `[x]` là việc đã xong (cập nhật 14/12 theo nội dung repo và báo cáo).
 
 ## 1. Tình trạng
 
@@ -31,12 +31,12 @@ Mốc cứng là 23:59 ngày 9/12: sau đó không ai sửa mô hình, và R2 ch
 |---|---|
 | 4/12 | [x] Khung code cho 5 vai (PR #6) |
 | 6/12 | [x] Chốt quyết định, tag `data-v1`, bộ ảnh `crops_v1`, khung báo cáo song ngữ |
-| 6–9/12 | R3–R5 huấn luyện và tune trên train/val; R2 review và merge PR |
-| 8/12 | Mốc cảnh báo: mỗi mô hình phải có `history.csv` đầu tiên |
-| 9/12, tối | R2 lập bảng so sánh trên val, chọn mô hình cho demo; 23:59 đóng băng mọi mô hình |
-| 10/12 | Tag `models-frozen`; R2 chạy test một lần |
-| 10–11/12 | Viết phần kết quả, phân tích lỗi, ghép báo cáo |
-| 12/12 | Rà soát và nộp bản tiếng Anh |
+| 6–9/12 | [x] R3–R5 huấn luyện và tune trên train/val; R2 review và merge PR |
+| 8/12 | [x] Mốc cảnh báo: mỗi mô hình phải có `history.csv` đầu tiên |
+| 9/12, tối | [x] R2 lập bảng so sánh trên val, chọn mô hình cho demo; 23:59 đóng băng mọi mô hình |
+| 10/12 | [x] Tag `models-frozen`; R2 chạy test một lần (21:31–21:44, `runs/test/run_metadata.json`) |
+| 10–14/12 | [x] Viết phần kết quả, phân tích lỗi, ghép báo cáo |
+| 12/12 | Rà soát và nộp bản tiếng Anh. Phân tích lỗi và Hạn chế xong trễ (14/12, PR #24); còn chờ R5 rà số và nộp |
 
 ## 3. Chia việc theo vai trò
 
@@ -60,44 +60,45 @@ R4 cần GPU mạnh nhất nhóm (hoặc Kaggle/Colab). R3 chạy CPU được. 
 - [x] Khung LaTeX `docs/model_report/` song ngữ (`main.tex`, `main_en.tex`, mỗi vai một cặp file trong `sections/` và `sections_en/`), build bằng `sh make.sh` hoặc `sh make.sh en`.
 - [x] Viết Giới thiệu bài toán và Dữ liệu và cách đánh giá: bảng split v1, lý do của tỷ lệ, việc loại ảnh gần val/test, hai biến thể train, cách đánh giá. Phần EDA chỉ dẫn tới báo cáo dữ liệu.
 - [x] Công cụ phân tích lỗi `src/models/error_analysis.py`, phương pháp của mục Phân tích lỗi, nháp mục Hạn chế.
-- [ ] Khi R3–R5 gửi số: điền bảng tiền xử lý theo mô hình.
-- [ ] 10–11/12: Phân tích lỗi chung sau khi có dự đoán test (`TEST_UNSEALED=1 python src/models/error_analysis.py --split test`): tấm ảnh các ca sai của cả 3 mô hình, xếp theo loại (xe cạnh lối đi còn trống, lối hẹp, bị che, góc nhìn khó, ảnh tối), có giả thuyết vì sao sai. Ảnh đưa vào báo cáo không được lộ mặt người hay biển số (làm mờ nếu còn rõ) và ghi "© Mapillary contributors, CC BY-SA 4.0". Thấy nhãn test nghi sai thì chỉ ghi nhận, không sửa.
-- [ ] 11–12/12: Hoàn thiện mục Hạn chế, ghép báo cáo, chạy checklist trước khi nộp (mục 5), build PDF, nộp.
+- [x] Khi R3–R5 gửi số: điền bảng tiền xử lý theo mô hình (PR #15, #17, #18).
+- [x] 10–11/12 (xong 14/12, PR #24): Phân tích lỗi chung sau khi có dự đoán test (`TEST_UNSEALED=1 python src/models/error_analysis.py --split test`): tấm ảnh các ca sai của cả 3 mô hình, xếp theo loại (xe cạnh lối đi còn trống, lối hẹp, bị che, góc nhìn khó, ảnh tối), có giả thuyết vì sao sai. Ảnh đưa vào báo cáo không được lộ mặt người hay biển số (làm mờ nếu còn rõ) và ghi "© Mapillary contributors, CC BY-SA 4.0". Thấy nhãn test nghi sai thì chỉ ghi nhận, không sửa.
+- [x] 11–12/12 (xong 14/12): Hoàn thiện mục Hạn chế, ghép báo cáo, chạy checklist trước khi nộp (mục 5), build PDF.
+- [ ] Nộp bản tiếng Anh (`docs/model_report/model_report_en.pdf`) sau khi R5 rà số.
 
 ### R2. Đánh giá, baseline, gác cổng test (Học)
 - [x] `eval.py`: accuracy, precision/recall/F1 từng lớp, macro-F1, PR-AUC (Average Precision), confusion matrix; `choose_threshold()` chọn ngưỡng tối đa macro-F1 trên val; bootstrap theo đường (1.000 lần) cho khoảng tin cậy 95%; bootstrap ghép cặp cho hiệu macro-F1 giữa hai mô hình (căn cứ để nói mô hình nào hơn). Có sẵn từ khung PR #6, Học review.
 - [x] `plots.py`: learning curve, confusion matrix, đường PR cùng một kiểu hình; có `lang="en"` và `x="train_size"` (PR #10). R3–R5 gọi hàm này, không tự vẽ kiểu riêng.
 - [x] `evaluate_test.py` đọc `runs/*/frozen/` và `runs/*/frozen_main/` (PR #10).
-- [ ] Review PR #8, #9, #10 (đặc biệt #10, vì Phúc sửa file của Học).
-- [ ] Baseline lớp đa số hai bản (`--subset all` và `--subset main`), đóng băng vào `runs/baseline/frozen/` và `frozen_main/`.
-- [ ] 6–9/12: Review và merge PR của R3–R5: đúng định dạng đầu ra, có `config.yaml`, không đọc test.
-- [ ] 9/12, tối: Trước khi mở test, lập bảng so sánh trên val (3 mô hình × 2 biến thể + baseline) và chốt mô hình cho demo theo val. Chạy lại `predict.py` của từng mô hình trên val ở máy mình, so với `preds_val.csv` của chủ mô hình để chắc trọng số và tiền xử lý không lệch khi chuyển máy.
-- [ ] 10/12: Sau tag `models-frozen`, chạy test một lần cho 3 mô hình, 2 biến thể và baseline. Chỉ R2 chạy test. Đo thời gian dự đoán mỗi ảnh của cả 3 mô hình trên cùng một máy (CPU; thêm GPU nếu máy có).
-- [ ] 10–11/12: Bảng so sánh chính, confusion matrix từng mô hình, khoảng tin cậy; recall lớp Bị chặn ở ngưỡng đã chọn và đường PR; bảng train/val/test cho kết luận overfitting/underfitting. Kết quả theo từng đường chỉ báo khi đường đó đủ ảnh dương. Báo R1 và R3 khi `runs/test/<model>/{all,main}/preds_test.csv` đã có.
+- [x] Review PR #8, #9, #10 (đặc biệt #10, vì Phúc sửa file của Học).
+- [x] Baseline lớp đa số hai bản (`--subset all` và `--subset main`), đóng băng vào `runs/baseline/frozen/` và `frozen_main/`.
+- [x] 6–9/12: Review và merge PR của R3–R5: đúng định dạng đầu ra, có `config.yaml`, không đọc test.
+- [x] 9/12, tối: Trước khi mở test, lập bảng so sánh trên val (3 mô hình × 2 biến thể + baseline) và chốt mô hình cho demo theo val. Chạy lại `predict.py` của từng mô hình trên val ở máy mình, so với `preds_val.csv` của chủ mô hình để chắc trọng số và tiền xử lý không lệch khi chuyển máy.
+- [x] 10/12: Sau tag `models-frozen`, chạy test một lần cho 3 mô hình, 2 biến thể và baseline. Chỉ R2 chạy test. Đo thời gian dự đoán mỗi ảnh của cả 3 mô hình trên cùng một máy (CPU; thêm GPU nếu máy có).
+- [x] 10–11/12: Bảng so sánh chính, confusion matrix từng mô hình, khoảng tin cậy; recall lớp Bị chặn ở ngưỡng đã chọn và đường PR; bảng train/val/test cho kết luận overfitting/underfitting. Kết quả theo từng đường chỉ báo khi đường đó đủ ảnh dương. Báo R1 và R3 khi `runs/test/<model>/{all,main}/preds_test.csv` đã có.
 
 ### R3. HOG + SVM (Khải)
-- [ ] Đặc trưng HOG trên ảnh xám đã resize (thử 128 và 256), có thể nối histogram màu HSV; StandardScaler fit trên train.
-- [ ] Hai biến thể: SVM tuyến tính huấn luyện bằng `SGDClassifier(loss="hinge")` theo epoch (learning curve theo epoch), và SVC kernel RBF (learning curve theo số ảnh train, `plot_learning_curves(..., x="train_size")`). Tune C, gamma, class_weight bằng Grid Search với `PredefinedSplit` trên val, không dùng CV ngẫu nhiên vì sẽ trộn đường.
-- [ ] Chạy biến thể chỉ train trên bộ chính (`--subset main`) với cấu hình tốt nhất.
-- [ ] Baseline độ sáng: logistic chỉ trên độ sáng trung bình ảnh, chạy trên val.
-- [ ] 9/12, 23:59: Đóng băng `runs/hog_svm/frozen/` và `frozen_main/`.
-- [ ] 10–11/12: Viết mục HOG + SVM; dùng dự đoán test của cả 3 mô hình để tính F1 theo nhóm độ sáng (kiểm tra lối tắt; bảng `by_brightness.csv` của `error_analysis.py` dùng được).
+- [x] Đặc trưng HOG trên ảnh xám đã resize (thử 128 và 256), có thể nối histogram màu HSV; StandardScaler fit trên train.
+- [x] Hai biến thể: SVM tuyến tính huấn luyện bằng `SGDClassifier(loss="hinge")` theo epoch (learning curve theo epoch), và SVC kernel RBF (learning curve theo số ảnh train, `plot_learning_curves(..., x="train_size")`). Tune C, gamma, class_weight bằng Grid Search với `PredefinedSplit` trên val, không dùng CV ngẫu nhiên vì sẽ trộn đường.
+- [x] Chạy biến thể chỉ train trên bộ chính (`--subset main`) với cấu hình tốt nhất.
+- [x] Baseline độ sáng: logistic chỉ trên độ sáng trung bình ảnh, chạy trên val.
+- [x] 9/12, 23:59: Đóng băng `runs/hog_svm/frozen/` và `frozen_main/`.
+- [x] 10–11/12: Viết mục HOG + SVM; dùng dự đoán test của cả 3 mô hình để tính F1 theo nhóm độ sáng (kiểm tra lối tắt; bảng `by_brightness.csv` của `error_analysis.py` dùng được).
 
 ### R4. ResNet-18 (Minh)
-- [ ] Kiểm tra ngay `torch.cuda.is_available()` trên máy; không được thì dùng Kaggle/Colab.
-- [ ] ResNet-18 pretrained ImageNet (torchvision), thay lớp cuối bằng 1 logit. Loss BCEWithLogits có `pos_weight`; AdamW; learning rate riêng cho backbone và head; scheduler cosine; early stopping theo macro-F1 val.
-- [ ] Tune kích thước đầu vào (224 so với 384, vì lối hẹp có thể mất khi thu nhỏ), learning rate, weight decay, mức augmentation, có/không đóng băng các khối đầu. Random Search khoảng 10–15 lượt, ghi log từng lượt.
-- [ ] Biến thể chỉ train trên bộ chính; nếu kịp, chạy 3 seed cho cấu hình cuối và báo trung bình ± độ lệch trên val.
-- [ ] 9/12, 23:59: Đóng băng `runs/cnn/frozen/` và `frozen_main/` (trọng số `.pt`, cấu hình, ngưỡng).
-- [ ] 10–11/12: Viết mục ResNet-18: sơ đồ kiến trúc, số tham số (đếm bằng code, không chép), hàm kích hoạt (ReLU, sigmoid ở đầu ra), nhận xét learning curve, 3–5 ca sai riêng của mô hình.
+- [x] Kiểm tra ngay `torch.cuda.is_available()` trên máy; không được thì dùng Kaggle/Colab.
+- [x] ResNet-18 pretrained ImageNet (torchvision), thay lớp cuối bằng 1 logit. Loss BCEWithLogits có `pos_weight`; AdamW; learning rate riêng cho backbone và head; scheduler cosine; early stopping theo macro-F1 val.
+- [x] Tune kích thước đầu vào (224 so với 384, vì lối hẹp có thể mất khi thu nhỏ), learning rate, weight decay, mức augmentation, có/không đóng băng các khối đầu. Random Search khoảng 10–15 lượt, ghi log từng lượt.
+- [x] Biến thể chỉ train trên bộ chính; nếu kịp, chạy 3 seed cho cấu hình cuối và báo trung bình ± độ lệch trên val.
+- [x] 9/12, 23:59: Đóng băng `runs/cnn/frozen/` và `frozen_main/` (trọng số `.pt`, cấu hình, ngưỡng).
+- [x] 10–11/12: Viết mục ResNet-18: sơ đồ kiến trúc, số tham số (đếm bằng code, không chép), hàm kích hoạt (ReLU, sigmoid ở đầu ra), nhận xét learning curve, 3–5 ca sai riêng của mô hình.
 
 ### R5. CLIP + head (Loan)
-- [ ] Đổi `clip_model` trong `configs/models/clip_probe.yaml` sang `openai/clip-vit-base-patch16` (ViT-B/16).
-- [ ] Trích embedding một lần cho mọi ảnh train và val của `split_v1` từ `crops_v1` (không dùng embedding cũ trong `data/raw/embeddings/`), khóa theo mã item; chưa trích ảnh test, test chạy qua `predict.py` ngày 10/12; ghi rõ tên checkpoint. ViT-L/14 chỉ thử nếu dư thời gian.
-- [ ] Head viết bằng PyTorch để có learning curve theo epoch: Logistic (một lớp Linear) và MLP một lớp ẩn (ReLU, dropout). Loss BCE có trọng số lớp, Adam, weight decay. Random Search lr, weight decay, số nơ-ron ẩn, dropout. Chọn head theo val; chênh nhau trong khoảng tin cậy thì lấy Logistic.
-- [ ] Biến thể chỉ train trên bộ chính.
-- [ ] 9/12, 23:59: Đóng băng `runs/clip_probe/frozen/` và `frozen_main/`.
-- [ ] 10–11/12: Viết mục CLIP (trích dẫn CLIP). Có sơ đồ kiến trúc (ảnh → encoder CLIP đóng băng → embedding → Linear → ReLU → Dropout → Linear → sigmoid, hoặc chỉ Linear → sigmoid nếu chọn Logistic), số tham số đếm bằng code, tách rõ phần encoder (không train) và phần head (có train), hàm kích hoạt.
+- [x] Đổi `clip_model` trong `configs/models/clip_probe.yaml` sang `openai/clip-vit-base-patch16` (ViT-B/16).
+- [x] Trích embedding một lần cho mọi ảnh train và val của `split_v1` từ `crops_v1` (không dùng embedding cũ trong `data/raw/embeddings/`), khóa theo mã item; chưa trích ảnh test, test chạy qua `predict.py` ngày 10/12; ghi rõ tên checkpoint. ViT-L/14 chỉ thử nếu dư thời gian.
+- [x] Head viết bằng PyTorch để có learning curve theo epoch: Logistic (một lớp Linear) và MLP một lớp ẩn (ReLU, dropout). Loss BCE có trọng số lớp, Adam, weight decay. Random Search lr, weight decay, số nơ-ron ẩn, dropout. Chọn head theo val; chênh nhau trong khoảng tin cậy thì lấy Logistic.
+- [x] Biến thể chỉ train trên bộ chính.
+- [x] 9/12, 23:59: Đóng băng `runs/clip_probe/frozen/` và `frozen_main/`.
+- [x] 10–11/12: Viết mục CLIP (trích dẫn CLIP). Có sơ đồ kiến trúc (ảnh → encoder CLIP đóng băng → embedding → Linear → ReLU → Dropout → Linear → sigmoid, hoặc chỉ Linear → sigmoid nếu chọn Logistic), số tham số đếm bằng code, tách rõ phần encoder (không train) và phần head (có train), hàm kích hoạt.
 - [ ] 11/12: Rà soát chéo: mọi số trong báo cáo phải khớp với file trong `runs/`. R5 là người kiểm tra cuối vì không viết các mục kết quả chung.
 
 ## 4. Quy ước chung (cả nhóm theo, ai làm khác phải báo)
@@ -189,20 +190,20 @@ Không lặp lại báo cáo dữ liệu. EDA đã nộp, nên báo cáo mô hì
 
 Dàn ý chung cho mục mỗi mô hình (đã có sẵn trong file khung của từng người): (1) lý do chọn, (2) kiến trúc hoặc đặc trưng, (3) tiền xử lý riêng, (4) loss và optimizer, (5) siêu tham số và cách tune, (6) learning curve kèm nhận xét, (7) kết quả val của hai biến thể dữ liệu, (8) 3–5 ca sai riêng.
 
-**Checklist trước khi nộp** (R1 chạy ngày 11–12/12, R5 đối chiếu số)
-- [ ] Có đủ 3 mô hình, mỗi mô hình có lý do chọn.
-- [ ] ResNet-18 và head CLIP có sơ đồ kiến trúc, số tham số, hàm kích hoạt; có trích dẫn nguồn.
-- [ ] Mỗi mô hình có loss và lý do, optimizer, learning rate, scheduler (có hay không), bảng siêu tham số, phương pháp tune.
-- [ ] Mỗi mô hình có learning curve Loss và Accuracy theo epoch trên train và val, kèm nhận xét hội tụ và dao động.
-- [ ] Bảng metric trên test có Accuracy, Precision, Recall, F1, khoảng tin cậy; mỗi mô hình có confusion matrix.
-- [ ] Kết luận overfitting/underfitting cho từng mô hình và biện pháp đã dùng.
-- [ ] Có ví dụ ảnh cụ thể bị dự đoán sai, kèm giả thuyết; ảnh không lộ mặt người hay biển số, có ghi công Mapillary.
-- [ ] Có bảng so sánh các mô hình và baseline, nêu mô hình chọn cho demo (chọn theo val).
-- [ ] Mọi hình có chú thích bên dưới; mọi bảng có tiêu đề bên trên và đơn vị.
-- [ ] Mọi số trong báo cáo khớp với file trong `runs/`.
-- [ ] Phần dữ liệu không lặp lại EDA; mục hạn chế có việc bỏ ảnh tự chụp, nhãn có nhiễu, test chỉ 47 ảnh dương.
-- [ ] Văn phong khoa học, không dùng văn nói; tên mô hình thống nhất theo 4.7.
-- [ ] Bản tiếng Anh và tiếng Việt có cùng số liệu; nộp bản tiếng Anh.
+**Checklist trước khi nộp** (R1 chạy ngày 14/12, R5 đối chiếu số)
+- [x] Có đủ 3 mô hình, mỗi mô hình có lý do chọn.
+- [x] ResNet-18 và head CLIP có sơ đồ kiến trúc, số tham số, hàm kích hoạt; có trích dẫn nguồn.
+- [x] Mỗi mô hình có loss và lý do, optimizer, learning rate, scheduler (có hay không), bảng siêu tham số, phương pháp tune.
+- [x] Mỗi mô hình có learning curve Loss và Accuracy theo epoch trên train và val, kèm nhận xét hội tụ và dao động.
+- [x] Bảng metric trên test có Accuracy, Precision, Recall, F1, khoảng tin cậy; mỗi mô hình có confusion matrix.
+- [x] Kết luận overfitting/underfitting cho từng mô hình và biện pháp đã dùng.
+- [x] Có ví dụ ảnh cụ thể bị dự đoán sai, kèm giả thuyết; ảnh không lộ mặt người hay biển số, có ghi công Mapillary.
+- [x] Có bảng so sánh các mô hình và baseline, nêu mô hình chọn cho demo (chọn theo val).
+- [x] Mọi hình có chú thích bên dưới; mọi bảng có tiêu đề bên trên và đơn vị.
+- [ ] Mọi số trong báo cáo khớp với file trong `runs/`. R1 đã đối chiếu (14/12): bảng val, test, confusion matrix của mục Kết quả khớp `metrics_*.json` ở cả hai bản; bảng val của ResNet-18 và CLIP khớp; mục 7–8 sinh từ `runs/error_analysis/`. Còn chờ R5 rà các mục mô hình.
+- [x] Phần dữ liệu không lặp lại EDA; mục hạn chế có việc bỏ ảnh tự chụp, nhãn có nhiễu, test chỉ 47 ảnh dương.
+- [ ] Văn phong khoa học, không dùng văn nói; tên mô hình thống nhất theo 4.7. Còn một chỗ: bảng của R2 gọi baseline là "Majority class" ở val và "Baseline" ở test; nên thống nhất một tên (R2 sửa).
+- [x] Bản tiếng Anh và tiếng Việt có cùng số liệu; nộp bản tiếng Anh.
 
 ## 6. Quyết định đã chốt (6/12)
 
