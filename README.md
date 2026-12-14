@@ -34,7 +34,7 @@ Giai đoạn dữ liệu (11/11): **đợt gán nhãn 1 đã xong.** Đã có nh
 | Chia tập | Đã chia theo đường ([streets_v1.yaml](configs/streets_v1.yaml)) và khóa ngày 6/12 (tag `data-v1`, [split_v1.csv](data/splits/split_v1.csv)) |
 | Bơm thêm ảnh "Bị chặn" cho train | **Gán xong (12/11):** 2.000 ảnh, 577 "Bị chặn" sau kiểm tra chéo 14/11 (tầng theo điểm 37,9%, tầng ngẫu nhiên 7,7%); train từ 120 lên 697 ảnh dương ([kết quả](docs/data_enrichment.md)). Người gán chênh nhau rõ; một người trong nhóm đã kiểm tra chéo 203 ảnh, 17 nhãn đổi. Bộ chọn ảnh mới (embedding DINOv2 + logistic) đã thay bộ cũ `occ_v2`: trên 1.839 ảnh train, top 20% chứa 22,0% ảnh "Bị chặn" so với 13,9%, hiệu +8,2 điểm % [4,3; 11,7] ([mục 7](docs/data_enrichment.md)). Đã quét 150 đường bằng bộ chọn ảnh để chọn đường ([mục 8](docs/data_enrichment.md)) và lập danh sách **2.000 ảnh từ 75 đường**, mỗi người gán 400 ảnh ([danh sách](data/manifest/train_extra_v1.csv), [phân công](data/manifest/train_extra_v1_assignment.csv), [tấm ảnh mẫu](docs/figures/train_extra_v1_sheet.jpg), [mục 9](docs/data_enrichment.md)). Đã gán trong 5 project `MAIN2_<tên>`. Số ảnh "Bị chặn" thực tế: train 120 (gồm 14 ảnh pilot), val 35, test 47, ít hơn ước tính ([ghi chép](docs/data_enrichment.md)) |
 
-**Giai đoạn mô hình (hạn 12/12)**. Kế hoạch và phân vai: [docs/model_plan.md](docs/model_plan.md); quyết định đã chốt: [docs/model_decisions.md](docs/model_decisions.md); cách chạy: [src/models/README.md](src/models/README.md).
+**Giai đoạn mô hình (hạn nộp 18/12, dời từ 12/12)**. Kế hoạch và phân vai: [docs/model_plan.md](docs/model_plan.md); quyết định đã chốt: [docs/model_decisions.md](docs/model_decisions.md); cách chạy: [src/models/README.md](src/models/README.md).
 
 | Việc | Trạng thái |
 |---|---|
@@ -45,7 +45,7 @@ Giai đoạn dữ liệu (11/11): **đợt gán nhãn 1 đã xong.** Đã có nh
 | Baseline, so sánh, test (R2) | Xong: test chạy một lần ngày 10/12 trên tag `models-frozen` ([runs/test/](runs/test/)) |
 | Phân tích lỗi, hạn chế (R1) | Xong (14/12): [runs/error_analysis/](runs/error_analysis/), mục 7–8 của báo cáo |
 | Báo cáo mô hình | Đủ các mục, bản tiếng Anh [model_report_en.pdf](docs/model_report/model_report_en.pdf) và tiếng Việt [model_report.pdf](docs/model_report/model_report.pdf); checklist trước khi nộp ở mục 5 của [model_plan.md](docs/model_plan.md) |
-| Còn lại | Đã rà số và chạy checklist (14/12). Còn: nộp; gắn ResNet-18 vào [app/](app/) và rà soát nội dung nhạy cảm trước demo |
+| Còn lại | Đã rà số và chạy checklist (14/12). Còn: nộp trước 18/12; gắn ResNet-18 vào [app/](app/) và rà soát nội dung nhạy cảm trước demo |
 
 ## Cấu trúc thư mục
 

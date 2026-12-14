@@ -1,4 +1,4 @@
-# Kế hoạch giai đoạn mô hình — Nhóm 11 (hạn 12/12)
+# Kế hoạch giai đoạn mô hình — Nhóm 11 (hạn nộp 18/12, dời từ 12/12)
 
 Bản kế hoạch soạn ngày 4/12, cập nhật ngày 6/12 theo các quyết định cả nhóm đã chốt.
 Khi hai file khác nhau, [model_decisions.md](model_decisions.md) là bản đúng. Cách chạy code, cấu trúc `runs/` và quy tắc test niêm phong: [src/models/README.md](../src/models/README.md).
@@ -36,7 +36,7 @@ Mốc cứng là 23:59 ngày 9/12: sau đó không ai sửa mô hình, và R2 ch
 | 9/12, tối | [x] R2 lập bảng so sánh trên val, chọn mô hình cho demo; 23:59 đóng băng mọi mô hình |
 | 10/12 | [x] Tag `models-frozen`; R2 chạy test một lần (21:31–21:44, `runs/test/run_metadata.json`) |
 | 10–14/12 | [x] Viết phần kết quả, phân tích lỗi, ghép báo cáo |
-| 12/12 | Rà soát và nộp bản tiếng Anh. Phân tích lỗi và Hạn chế xong trễ (14/12, PR #24); rà số xong 14/12; còn nộp |
+| 12/12 → 18/12 | Rà soát và nộp bản tiếng Anh. Hạn nộp dời sang 18/12. Phân tích lỗi, Hạn chế và rà số xong 14/12 (PR #24–#26); còn nộp |
 
 ## 3. Chia việc theo vai trò
 
@@ -63,7 +63,7 @@ R4 cần GPU mạnh nhất nhóm (hoặc Kaggle/Colab). R3 chạy CPU được. 
 - [x] Khi R3–R5 gửi số: điền bảng tiền xử lý theo mô hình (PR #15, #17, #18).
 - [x] 10–11/12 (xong 14/12, PR #24): Phân tích lỗi chung sau khi có dự đoán test (`TEST_UNSEALED=1 python src/models/error_analysis.py --split test`): tấm ảnh các ca sai của cả 3 mô hình, xếp theo loại (xe cạnh lối đi còn trống, lối hẹp, bị che, góc nhìn khó, ảnh tối), có giả thuyết vì sao sai. Ảnh đưa vào báo cáo không được lộ mặt người hay biển số (làm mờ nếu còn rõ) và ghi "© Mapillary contributors, CC BY-SA 4.0". Thấy nhãn test nghi sai thì chỉ ghi nhận, không sửa.
 - [x] 11–12/12 (xong 14/12): Hoàn thiện mục Hạn chế, ghép báo cáo, chạy checklist trước khi nộp (mục 5), build PDF.
-- [ ] Nộp bản tiếng Anh (`docs/model_report/model_report_en.pdf`).
+- [ ] Nộp bản tiếng Anh (`docs/model_report/model_report_en.pdf`) trước hạn 18/12.
 
 ### R2. Đánh giá, baseline, gác cổng test (Học)
 - [x] `eval.py`: accuracy, precision/recall/F1 từng lớp, macro-F1, PR-AUC (Average Precision), confusion matrix; `choose_threshold()` chọn ngưỡng tối đa macro-F1 trên val; bootstrap theo đường (1.000 lần) cho khoảng tin cậy 95%; bootstrap ghép cặp cho hiệu macro-F1 giữa hai mô hình (căn cứ để nói mô hình nào hơn). Có sẵn từ khung PR #6, Học review.
