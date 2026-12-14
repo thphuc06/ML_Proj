@@ -1,0 +1,4 @@
+﻿model,images,fp,fn
+CLIP + MLP,51,44,7
+ResNet-18,13,7,6
+HOG + SVM,32,28,4

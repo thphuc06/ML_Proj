@@ -1,7 +1,7 @@
 % ==============================================================================
 % HẠN CHẾ VÀ HƯỚNG PHÁT TRIỂN  (phụ trách: R1)
 % Bản tiếng Anh tương ứng: sections_en/07_hanche.tex (bản nộp).
-% Bản nháp: các ý phụ thuộc kết quả (TODO) bổ sung sau khi chạy test ngày 10/12.
+% Các ý phụ thuộc kết quả lấy từ runs/test/ (mục 5) và runs/error_analysis/test_<variant>/ (mục 6).
 % ==============================================================================
 \section{Hạn chế và hướng phát triển}
 \label{sec:limits}
@@ -14,10 +14,20 @@
   \item \textbf{Val và test nhỏ.} Val có 35 ảnh Bị chặn trên 3 đường, test có 47 ảnh trên 4 đường. Khoảng tin cậy rộng, nên chênh lệch nhỏ giữa các mô hình không đủ để kết luận mô hình nào tốt hơn. Val nhỏ cũng làm việc chọn siêu tham số dễ khớp nhầm vào val; nhóm giới hạn số lần tinh chỉnh vì lý do này.
   \item \textbf{Bỏ ảnh tự chụp.} Đề cương dự kiến ít nhất 100 ảnh do nhóm tự chụp; phần này đã bỏ vì không đủ thời gian chụp và gán nhãn. Đây là thay đổi so với đề cương.
   \item \textbf{Phạm vi dữ liệu.} Một nguồn ảnh (ảnh 360° Mapillary, chụp từ xe, 2023--2024), một khu vực của TP.HCM, chỉ ảnh ban ngày (ảnh đêm đã lọc) và chỉ phía phải xe.
-  % TODO (sau 10/12): mô hình có dựa vào độ sáng không (kết quả của R3); chênh lệch val--test; lỗi lặp lại theo loại cảnh.
+  \item \textbf{Val đánh giá cao hơn test.} Mọi mô hình đóng băng đều có điểm trên test thấp hơn trên val: macro-F1 giảm từ 0,867 xuống 0,803 ở ResNet-18, từ 0,784 xuống 0,724 ở CLIP + MLP và từ 0,743 xuống 0,618 ở HOG + SVM (Bảng~\ref{tab:r2-train}). Ngưỡng và việc chọn mô hình dựa trên ba đường của val, và thứ hạng hai biến thể của HOG + SVM còn đảo ngược giữa val và test. Vì vậy các số trên val trong báo cáo nên được hiểu là lạc quan.
+  \item \textbf{Còn bỏ sót nhiều vỉa hè bị chặn.} Mô hình demo (ResNet-18, \texttt{train\_all}) tìm ra 27 trong 47 ảnh Bị chặn của test (recall 0,57), và 12 ảnh Bị chặn bị cả ba mô hình bỏ sót (mục~\ref{sec:errors}). Nếu dùng làm công cụ sàng lọc, khoảng bốn trên mười vỉa hè bị chặn sẽ không được đánh dấu; mô hình có thể giúp xếp thứ tự nơi cần kiểm tra nhưng không thay được việc kiểm tra.
+  \item \textbf{Độ sáng là một lối tắt một phần.} Ảnh Bị chặn trung bình tối hơn, và hai mô hình huấn luyện không có tăng cường độ sáng đã dùng điều này: trong các ảnh Còn lối đi của test, ảnh càng tối càng được chấm điểm cao hơn ở HOG + SVM ($\rho = -0{,}146$) và CLIP + MLP ($\rho = -0{,}220$), nhưng không có ý nghĩa thống kê ở ResNet-18 (mục~\ref{sec:brightness}). Tương ứng, cảnh Bị chặn sáng bị bỏ sót nhiều hơn.
+  \item \textbf{Các loại lỗi lặp lại.} Mô hình dựa vào hình ảnh quen thuộc của việc bị chặn trong train (hàng xe máy hay quầy hàng gần máy ảnh). Mô hình bỏ sót vật cản ở xa, bị xe đang chạy che hoặc khác loại thường gặp, và có xu hướng báo nhầm khi có xe đậu dù vẫn còn lối đi, vì ảnh cắt không cho biết rõ ranh giới vỉa hè hay bề rộng còn lại.
+  \item \textbf{Tác dụng của ảnh bơm tùy mô hình.} Huấn luyện trên bộ chính cộng ảnh bơm làm tăng macro-F1 trên test của ResNet-18 ($+0{,}070$, CI 95\% $[0{,}004;\ 0{,}140]$) và CLIP ($+0{,}114$, nhưng hai biến thể CLIP còn khác head), trong khi HOG + SVM hơi kém đi ($-0{,}039$, $[-0{,}123;\ 0{,}001]$, khoảng vừa chứa 0; Bảng~\ref{tab:r2-test-paired}). Khác biệt miền giữa ảnh bơm và bộ chính vì vậy không trung tính, và tác dụng của nó chỉ đo được trên bốn đường test.
 \end{itemize}
 
 \subsection{Hướng phát triển}
 
-% TODO (sau 10/12): viết theo kết quả. Gợi ý: kiểm tra chéo toàn bộ ảnh bơm; thêm đường cho val/test;
-% thêm ảnh tự chụp; gắn mô hình đã chọn vào ứng dụng demo (localhost).
+\begin{itemize}
+  \item \textbf{Nhãn tốt hơn.} Kiểm tra chéo các ảnh bơm còn lại chỉ có một người gán, và dùng sự bất đồng giữa người gán khi huấn luyện (ví dụ nhãn mềm cho ảnh phải phân xử) thay vì coi mọi nhãn là chắc chắn.
+  \item \textbf{Thêm ảnh Bị chặn đa dạng hơn.} Phân tích lỗi chỉ ra các ca cần thu thập: hàng hóa và nhiều vật nhỏ lẫn lộn, vật cản ở xa máy ảnh, cảnh bị xe cộ che một phần và cảnh sáng. Thêm các ảnh này vào train, và thêm đường cho val và test, cũng sẽ thu hẹp khoảng tin cậy và cho phép dùng kết quả theo từng đường.
+  \item \textbf{Xác định vùng vỉa hè.} Nhiều lỗi đến từ việc không biết vùng đi bộ nằm ở đâu. Một bước phân đoạn vỉa hè, hoặc một mô hình ước lượng bề rộng còn trống, có thể tách ``có xe trên vỉa hè'' khỏi ``không còn lối đi''. Kết hợp các ảnh liên tiếp của cùng một vị trí cũng giảm lỗi do xe đang chạy che khuất.
+  \item \textbf{Bền vững với độ sáng.} Áp dụng tăng cường độ sáng và tương phản cho mọi mô hình, và kiểm tra tương quan với độ sáng trong từng lớp như một bước kiểm tra chuẩn.
+  \item \textbf{Mở rộng phạm vi dữ liệu.} Thêm ảnh nhóm tự chụp (như đề cương dự kiến), các quận khác, phía trái xe và, nếu được, các thời điểm khác trong ngày.
+  \item \textbf{Ứng dụng demo.} Gắn mô hình đã chọn (ResNet-18, \texttt{train\_all}) vào ứng dụng web hiện có chạy trên localhost, sau khi rà soát nội dung nhạy cảm của các ảnh hiển thị.
+\end{itemize}

@@ -1,0 +1,5 @@
+﻿brightness_group,range,images,blocked,fp_clip_probe,fn_clip_probe,fp_cnn,fn_cnn,fp_hog_svm,fn_hog_svm,macro_f1_clip_probe,macro_f1_cnn,macro_f1_hog_svm
+Q1 (darkest),29-86,115,18,9,6,3,6,9,14,0.768,0.841,0.571
+Q2,86-104,115,17,6,10,0,10,8,10,0.693,0.767,0.673
+Q3,104-124,114,9,4,6,3,3,4,7,0.664,0.819,0.608
+Q4 (brightest),124-231,115,3,5,1,4,1,4,3,0.686,0.711,0.484
