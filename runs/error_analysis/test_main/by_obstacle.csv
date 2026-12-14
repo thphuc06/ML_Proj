@@ -1,0 +1,7 @@
+﻿obstacle,obstacle_en,blocked,fn_clip_probe,fn_cnn,fn_hog_svm
+Xe máy đậu,Parked motorbikes,32,19,18,17
+Hàng hóa / quầy hàng,Goods / stalls,19,8,12,11
+Khác,Other,10,6,9,6
+(không ghi),(not tagged),2,1,0,2
+Bàn ghế quán,Café tables and chairs,1,1,1,0
+Rào chắn / công trình,Barriers / works,1,1,1,1

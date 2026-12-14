@@ -1,0 +1,5 @@
+﻿street_id,images,blocked,fp_clip_probe,fn_clip_probe,fp_cnn,fn_cnn,fp_hog_svm,fn_hog_svm
+Hai Bà Trưng,137,16,11,12,6,8,15,9
+Lý Thường Kiệt,205,10,20,7,3,6,12,5
+Nơ Trang Long,70,9,17,2,2,7,11,4
+Trần Phú,47,12,8,6,0,6,1,8

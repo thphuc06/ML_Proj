@@ -2,24 +2,154 @@
 % ERROR ANALYSIS  (owner: R1; brightness shortcut check: R3)
 % Vietnamese counterpart: sections/06_phantichloi.tex.
 % Numbers and figures come from: TEST_UNSEALED=1 python src/models/error_analysis.py --split test --variant all
-% (add --variant main if needed); output in runs/error_analysis/test_<variant>/. Run only after the one-off test run (10/12).
+% and --variant main; output in runs/error_analysis/test_<variant>/ (summary.md, *.csv). Label agreement per image
+% comes from the column `source` of data/labels/main_labels_v1.csv (agreed vs adjudicated).
 % ==============================================================================
 \section{Error analysis}
 \label{sec:errors}
 
-This section uses the test predictions of the frozen models at the thresholds chosen on val, and only re-reads the saved prediction files; no model is re-run or changed after its errors are seen. Errors are grouped in four ways:
+This section uses the test predictions of the frozen models at the thresholds chosen on val, and only re-reads the saved prediction files; no model is re-run or changed after its errors are seen. Errors are grouped in five ways:
 \begin{itemize}
   \item \textbf{Number of models wrong} on an image: images all three models get wrong are usually hard cases or doubtful labels; images only one model gets wrong show that model's own weakness.
   \item \textbf{By street}: test has only 4 streets, so one street can dominate the overall result.
-  \item \textbf{By brightness}: mean grey level of the image, in four quartile groups. Blocked images are darker than passable ones (see the data report), so a model may rely on brightness rather than on the obstacles; this shortcut check is reported in Section~\ref{sec:hogsvm}.
+  \item \textbf{By brightness}: mean grey level of the image, in four quartile groups. Blocked images are darker than passable ones (see the data report), so a model may rely on brightness rather than on the obstacles; this shortcut check is reported in Section~\ref{sec:brightness}.
   \item \textbf{By obstacle type} on blocked images, from the obstacle tags chosen by the annotators.
+  \item \textbf{By label agreement}: whether the two annotators of the test image agreed, or disagreed and the label was settled by adjudication.
 \end{itemize}
-Example images are taken from those that several models get wrong. Images shown in the report reveal no faces or licence plates (checked by eye and blurred where needed) and are credited \cc. Test images that seem mislabelled are only reported here; test labels are not changed.
+Example images are taken from those that several models get wrong. Images shown in the report reveal no faces or licence plates (checked by eye; Mapillary already blurs them) and are credited \cc. Test images that seem mislabelled are only reported here; test labels are not changed. Unless stated otherwise, the numbers refer to the \texttt{train\_all} models (HOG + SVM, ResNet-18, CLIP + MLP); the \texttt{train\_main} models (CLIP + Logistic for CLIP) are given for comparison.
 
-% TODO (10--11/12):
-% - Table: images by number of models wrong (by_count.csv) and images only one model gets wrong (single_model.csv).
-% - Table: errors by street (by_street.csv) and by brightness group (by_brightness.csv).
-% - Table: missed blocked images by obstacle type (by_obstacle.csv, column obstacle_en).
-% - Figure: 4--6 typical errors picked from sheet_fn.jpg and sheet_fp.jpg, grouped by error type
-%   (vehicles beside a clear path, narrow path, occlusion, hard viewpoint, dark image), each with a hypothesis.
-% - Closing paragraph: error types shared by all three models and where they differ.
+\subsection{Shared and model-specific errors}
+
+Table~\ref{tab:err-count} counts the test images by how many of the three models get them wrong. Of the 459 images, 370 are classified correctly by all three \texttt{train\_all} models. The shared errors are almost all on blocked images: 12 of the 47 blocked images are missed by all three models and only 7 are found by all three, whereas just one passable image is flagged by all three. False alarms are mostly model-specific: of the 49 passable images that at least one model flags, 40 are flagged by one model only.
+
+\begin{table}[htbp]\centering
+\caption{Test images by the number of models that get them wrong (unit: images; 459 images, 47 blocked)}\label{tab:err-count}
+\small
+\begin{tabular}{crrrrrr}
+\toprule
+ & \multicolumn{3}{c}{\texttt{train\_all}} & \multicolumn{3}{c}{\texttt{train\_main}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Models wrong & Images & Blocked & Passable & Images & Blocked & Passable \\
+\midrule
+0 & 370 & 7  & 363 & 323 & 3  & 320 \\
+1 & 55  & 15 & 40  & 96  & 17 & 79 \\
+2 & 21  & 13 & 8   & 30  & 18 & 12 \\
+3 & 13  & 12 & 1   & 10  & 9  & 1 \\
+\bottomrule
+\end{tabular}
+\note{a blocked image counted under $k$ models wrong is a false negative of $k$ models; a passable image is a false positive of $k$ models.}
+\end{table}
+
+Table~\ref{tab:err-single} lists the images only one model gets wrong. ResNet-18 has almost no errors of its own: 25 of its 30 test errors are shared with at least one other model, so its remaining errors are mostly the hard cases. HOG + SVM has the most model-specific errors (29, of which 10 are blocked images that both other models find), and CLIP + MLP mainly adds false alarms (17 of its 21). With the \texttt{train\_main} models, the number of images only one model gets wrong rises from 55 to 96, mostly because CLIP + Logistic raises 44 false alarms of its own; this matches its low precision on test (0.26, Table~\ref{tab:r2-test}).
+
+\begin{table}[htbp]\centering
+\caption{Test images that only one model gets wrong (unit: images)}\label{tab:err-single}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{\texttt{train\_all}} & \multicolumn{3}{c}{\texttt{train\_main}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & Images & FP & FN & Images & FP & FN \\
+\midrule
+HOG + SVM & 29 & 19 & 10 & 32 & 28 & 4 \\
+ResNet-18 & 5  & 4  & 1  & 13 & 7  & 6 \\
+CLIP      & 21 & 17 & 4  & 51 & 44 & 7 \\
+\bottomrule
+\end{tabular}
+\note{CLIP is CLIP + MLP for \texttt{train\_all} and CLIP + Logistic for \texttt{train\_main}. FP: passable image predicted Blocked; FN: blocked image predicted Passable.}
+\end{table}
+
+\subsection{By street}
+
+Table~\ref{tab:err-street} splits the errors by street. The four streets differ strongly in their share of blocked images, from 4.9\% on Lý Thường Kiệt to 25.5\% on Trần Phú, so each street stresses a different kind of error. Trần Phú holds a quarter of the blocked test images in only 47 images, and it is where the models miss most: HOG + SVM misses 11 of its 12 blocked images, CLIP + MLP 8 and ResNet-18 6; 5 of the 12 blocked images missed by all three models come from this street. Hai Bà Trưng produces most of the false alarms of CLIP + MLP (18 of 24). Lý Thường Kiệt, the largest street with few blocked images, produces few false alarms for every model. Because the four streets carry such different error profiles, the street bootstrap intervals in Section~\ref{sec:results} are wide, and a fifth test street could change the ranking of close models.
+
+\begin{table}[htbp]\centering
+\caption{Test errors by street, \texttt{train\_all} models (unit: images)}\label{tab:err-street}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & & & \multicolumn{2}{c}{HOG + SVM} & \multicolumn{2}{c}{ResNet-18} & \multicolumn{2}{c}{CLIP + MLP} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Street & Images & Blocked & FP & FN & FP & FN & FP & FN \\
+\midrule
+Hai Bà Trưng   & 137 & 16 & 11 & 11 & 6 & 6 & 18 & 6 \\
+Lý Thường Kiệt & 205 & 10 & 3  & 7  & 3 & 3 & 2  & 7 \\
+Nơ Trang Long  & 70  & 9  & 9  & 5  & 0 & 5 & 3  & 2 \\
+Trần Phú       & 47  & 12 & 2  & 11 & 1 & 6 & 1  & 8 \\
+\midrule
+Total          & 459 & 47 & 25 & 34 & 10 & 20 & 24 & 23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{By brightness}
+
+The error counts by brightness quartile are given in Table~\ref{tab:brightness-test} (Section~\ref{sec:brightness}); only the points that bear on the error types are repeated here. Blocked test images are concentrated in the two darker quartiles (35 of 47). The 12 blocked images missed by all three models are brighter than blocked images in general (mean grey level 98.5 against 88.5), which is the failure expected if darkness is used as partial evidence of blocking. The effect is weakest for ResNet-18, trained with brightness and contrast jitter, and clearest for HOG + SVM, which misses all 3 blocked images of the brightest quartile.
+
+\subsection{By obstacle type}
+
+Table~\ref{tab:err-obstacle} counts missed blocked images by the obstacle tags chosen by the annotators. One image can carry several tags, and only the first three types have enough images to compare. Parked motorbikes, the most common cause of blocking, are missed in 41\% (CLIP + MLP) to 66\% (HOG + SVM) of the images. Goods and stalls are the type where hand-crafted features fall furthest behind: HOG + SVM misses 14 of 19, against 7 for each of the two deep models. ResNet-18 misses relatively more of the ``Other'' images (6 of 10), a mixed group that includes, for example, the rubbish cart of Figure~\ref{fig:err-examples}(d).
+
+\begin{table}[htbp]\centering
+\caption{Missed blocked test images by obstacle type, \texttt{train\_all} models (unit: images)}\label{tab:err-obstacle}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Obstacle type & Blocked & FN HOG + SVM & FN ResNet-18 & FN CLIP + MLP \\
+\midrule
+Parked motorbikes      & 32 & 21 & 15 & 13 \\
+Goods / stalls         & 19 & 14 & 7  & 7 \\
+Other                  & 10 & 8  & 6  & 5 \\
+Not tagged             & 2  & 2  & 0  & 2 \\
+Café tables and chairs & 1  & 1  & 1  & 1 \\
+Barriers / works       & 1  & 1  & 1  & 1 \\
+\bottomrule
+\end{tabular}
+\note{tags are the union of the tags of the annotators who labelled the image Blocked; an image with several tags is counted once per tag, so the column sums exceed 47.}
+\end{table}
+
+\subsection{By label agreement}
+
+Each test image was labelled by two annotators; 66 of the 459 were labelled differently and settled by adjudication (32 of these pairs were Passable against Insufficient information, 25 were Passable against Blocked and 9 were Blocked against Insufficient information). Table~\ref{tab:err-agree} compares the errors on these images with the 393 images where both annotators agreed. On passable images, false alarms are more frequent when the annotators disagreed: 10\% against 5.5\% for HOG + SVM, 8\% against 1.7\% for ResNet-18 and 10\% against 5.2\% for CLIP + MLP. On blocked images the miss rate of HOG + SVM and ResNet-18 hardly changes, while CLIP + MLP misses more of the disputed ones (10 of 16 against 13 of 31). Part of the errors therefore falls on images whose label is itself uncertain, which is consistent with the inter-annotator agreement of about $\kappa = 0.6$ (Section~\ref{sec:limits}). Disagreement does not explain most errors, however: 31 of the 47 blocked images and 7 of the 12 blocked images missed by all three models had agreed labels.
+
+\begin{table}[htbp]\centering
+\caption{Test errors by annotator agreement, \texttt{train\_all} models (unit: images)}\label{tab:err-agree}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Images} & \multicolumn{3}{c}{FN (of blocked)} & \multicolumn{3}{c}{FP (of passable)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(lr){7-9}
+Annotators & Passable & Blocked & HOG & ResNet & CLIP & HOG & ResNet & CLIP \\
+\midrule
+Agreed       & 362 & 31 & 22 & 13 & 13 & 20 & 6 & 19 \\
+Adjudicated  & 50  & 16 & 12 & 7  & 10 & 5  & 4 & 5 \\
+\bottomrule
+\end{tabular}
+\note{HOG: HOG + SVM; ResNet: ResNet-18; CLIP: CLIP + MLP.}
+\end{table}
+
+\subsection{Typical errors}
+
+Figure~\ref{fig:err-examples} shows six test errors chosen from the images several models get wrong, one per error type. Scores are compared with each model's validation threshold (HOG + SVM 0.432, ResNet-18 0.743, CLIP + MLP 0.701).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{errors_test_examples.jpg}
+\caption{Six test errors of the \texttt{train\_all} models, (a)--(c) top row and (d)--(f) bottom row from left to right. (a)--(d) are Blocked images, (e)--(f) Passable images. Scores: HOG + SVM / ResNet-18 / CLIP + MLP. (a) \texttt{b459fc8e}, missed by all three ($-1.16$ / 0.27 / 0.14). (b) \texttt{20d052bf}, missed by all three ($-0.20$ / 0.00 / 0.36). (c) \texttt{64d836cb}, missed by all three (0.42 / 0.00 / 0.23). (d) \texttt{b476f215}, missed by HOG + SVM and CLIP + MLP ($-0.05$ / 0.97 / 0.56). (e) \texttt{75df3fa0}, flagged by HOG + SVM and ResNet-18 (0.86 / 0.96 / 0.63). (f) \texttt{2e7f1216}, flagged by all three (0.71 / 0.99 / 0.90). Images: \cc.}
+\label{fig:err-examples}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{(a) Obstacles far from the camera.} A continuous row of parked motorbikes covers the sidewalk, but it lies beyond a wide stretch of empty road and fills only a thin band of the crop. All three models score the image as passable. Most of the image is clear asphalt, which looks like a free path; the models have no notion that the sidewalk, not the road, is the walking area.
+  \item \textbf{(b) Occlusion by passing traffic.} A motorbike and a car in the foreground hide the sidewalk, behind which parked motorbikes and people block the path. The label rests on the part visible behind the vehicles, while most of the crop shows moving vehicles and road surface, a combination that in train occurs mostly on passable images.
+  \item \textbf{(c) Mixed small objects instead of motorbikes.} At a corner, a rubbish bin, a fire hydrant, bags and stools together leave no passage. The scene is bright (grey level 128) and contains none of the dominant blocking pattern of train (rows of motorbikes or stalls). HOG + SVM comes closest (0.42 against its threshold of 0.43).
+  \item \textbf{(d) Very dark image.} A rubbish cart and a collection truck occupy the path in deep shade (mean grey level 29, the darkest image of the test set). ResNet-18, trained with brightness jitter, finds it; HOG + SVM and CLIP + MLP do not. One of the two annotators labelled this image Insufficient information, so the image is also hard for people.
+  \item \textbf{(e) Vehicles beside a clear path.} An overturned cart and parked motorbikes stand near the shopfront, but a wide paved strip remains in front of them. HOG + SVM and ResNet-18 react to the presence of vehicles rather than to the remaining width; both annotators labelled the image Passable.
+  \item \textbf{(f) Doubtful label.} Motorbikes are parked under the tree and along the shopfront, and the width left between them is a matter of judgement. The two annotators disagreed (Blocked against Passable) and the image was adjudicated Passable. This is the only passable image that all three models flag, with high scores; it is more likely a borderline or mislabelled case than a model failure, and its label is kept as it is.
+\end{itemize}
+
+\subsection{Summary}
+
+The three models share the same main weakness: they miss blocked sidewalks whose obstacles are small in the frame, hidden behind traffic, unusual in kind, or in bright light, and 12 of the 47 blocked test images are missed by every model. All three models also tend to treat the presence of vehicles as blocking, even when a path remains. They differ in what they add on top of this. HOG + SVM misses most blocked images, especially goods and stalls, and keeps a mild preference for dark images; CLIP + MLP finds more blocked images but raises almost as many false alarms as HOG + SVM, three quarters of them on one street; ResNet-18 makes few errors of its own, so most of its remaining errors are hard cases shared with the other models or images whose labels the annotators disagreed on. Since all models are more often wrong on blocked than on passable images (Section~\ref{sec:results}), the first improvements are more and more varied blocked examples (Section~\ref{sec:limits}), rather than a different classifier.
