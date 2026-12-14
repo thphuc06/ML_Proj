@@ -48,7 +48,7 @@ Mạng giữ phần thân tích chập của ResNet-18 đã huấn luyện trư�
 \label{fig:cnn-arch}
 \end{figure}
 
-\paragraph{Số tham số.} Bảng~\ref{tab:cnn-params} liệt kê số tham số của từng phần, đếm trực tiếp trên mô hình. Mạng có 11.177.025 tham số, 99,99\% nằm ở phần thân đã huấn luyện trước; lớp đầu ra mới thêm 513 tham số. Ở cấu hình được chọn (mục~\ref{sec:cnn-tuning}), tích chập đầu tiên và các tầng 1--2 bị đóng băng, còn lại 10.493.953 tham số được huấn luyện. Các lớp chuẩn hóa theo lô còn lưu 9.600 giá trị trung bình và phương sai chạy cùng 20 bộ đếm; các giá trị này không được học bằng gradient và không được tính.
+\paragraph{Số tham số.} Bảng~\ref{tab:cnn-params} liệt kê số tham số của từng phần, đếm trực tiếp trên mô hình. Mạng có 11.177.025 tham số, hơn 99,99\% nằm ở phần thân đã huấn luyện trước; lớp đầu ra mới thêm 513 tham số. Ở cấu hình được chọn (mục~\ref{sec:cnn-tuning}), tích chập đầu tiên và các tầng 1--2 bị đóng băng, còn lại 10.493.953 tham số được huấn luyện. Các lớp chuẩn hóa theo lô còn lưu 9.600 giá trị trung bình và phương sai chạy cùng 20 bộ đếm; các giá trị này không được học bằng gradient và không được tính.
 
 \begin{table}[htbp]\centering
 \caption{Số tham số của ResNet-18 theo từng phần (đơn vị: tham số)}\label{tab:cnn-params}
@@ -130,7 +130,7 @@ Lượt & Cỡ & LR & WD & Đóng băng & Tăng cường & Drop. & Epoch & Macro
 \note{Cỡ: kích thước đầu vào (điểm ảnh); LR: learning rate của phần thân; WD: weight decay; Đóng băng: các lớp giữ trọng số ImageNet, tính tới hết tầng ghi trong ô; Drop.: dropout; Epoch: epoch tốt nhất. Lượt 9 là cấu hình được chọn.}
 \end{table}
 
-\paragraph{Quy tắc chọn.} Lượt 5 có macro-F1 trên val cao nhất (0,916). Quy tắc của nhóm, chốt trước khi tinh chỉnh, là khi hai cấu hình chênh nhau ít hơn độ bất định của ước lượng trên val thì giữ cấu hình đơn giản hơn. Với mỗi lượt, bootstrap ghép cặp theo đường cho khoảng tin cậy 95\% của hiệu macro-F1 so với lượt 5. Khoảng của các lượt 6, 7, 9 và 10 chứa 0 (lượt 9: +0,049, khoảng [$-$0,063; +0,127]); bảy lượt còn lại kém lượt 5. Trong năm cấu hình này, lượt 9 đơn giản nhất: đầu vào nhỏ hơn (224 thay vì 384 điểm ảnh), ít tham số được huấn luyện nhất (10.493.953, so với 11.019.521 của lượt 7 và 11.177.025 của các lượt 5, 6 và 10) và không dùng dropout. Vì vậy lượt 9 là cấu hình được chọn, huấn luyện với seed 42 trên cả hai biến thể dữ liệu.
+\paragraph{Quy tắc chọn.} Lượt 5 có macro-F1 trên val cao nhất (0,916). Quy tắc của nhóm, chốt trước khi tinh chỉnh, là khi hai cấu hình chênh nhau ít hơn độ bất định của ước lượng trên val thì giữ cấu hình đơn giản hơn. Với mỗi lượt, bootstrap ghép cặp theo đường cho khoảng tin cậy 95\% của hiệu macro-F1 so với lượt 5. Khoảng của các lượt 6, 7, 9 và 10 chứa 0 (lượt 5 trừ lượt 9: +0,049, khoảng [$-$0,063; +0,127]); bảy lượt còn lại kém lượt 5. Trong năm cấu hình này, lượt 9 đơn giản nhất: đầu vào nhỏ hơn (224 thay vì 384 điểm ảnh), ít tham số được huấn luyện nhất (10.493.953, so với 11.019.521 của lượt 7 và 11.177.025 của các lượt 5, 6 và 10) và không dùng dropout. Vì vậy lượt 9 là cấu hình được chọn, huấn luyện với seed 42 trên cả hai biến thể dữ liệu.
 
 \paragraph{Kết quả tinh chỉnh cho thấy gì.} Hai lượt dùng ảnh 384 điểm ảnh nằm trong ba lượt cao nhất (0,916 và 0,860), phù hợp với lo ngại rằng lối đi hẹp mất chi tiết khi thu nhỏ về 224 điểm ảnh; bốn lượt có learning rate nhỏ nhất ($3\cdot10^{-5}$) nằm trong năm lượt thấp nhất. Không siêu tham số nào khác cho thấy ảnh hưởng nhất quán. Val chỉ có ba đường, nên các xu hướng này chỉ mang tính gợi ý, chưa phải kết luận.
 
@@ -202,7 +202,7 @@ Macro-F1, ba seed (TB $\pm$ ĐLC) & 0,842 $\pm$ 0,022 & 0,801 $\pm$ 0,017 \\
 
 \subsection{Các ca sai}
 
-Trên val, mô hình train\_all sai 15 ảnh: bỏ sót 10 ảnh Bị chặn và báo nhầm 5 ảnh Còn lối đi thành Bị chặn. Có hai quy luật đáng chú ý. Thứ nhất, 7 trong 10 ảnh bị bỏ sót từng được hai người gán chọn nhãn khác nhau và phải phân xử, so với 12 trong 25 ảnh Bị chặn mà mô hình tìm được; vì vậy các ảnh bị bỏ sót một phần là những ca mà con người cũng thấy khó. Thứ hai, cả 5 ảnh báo nhầm đều được cả hai người gán xếp vào Còn lối đi, và ở 4 ảnh trong số đó người gán có ghi nhận xe máy đậu. Hình~\ref{fig:cnn-errors} cho thấy ba trong các ca sai này; các giả thuyết dưới đây đến từ việc quan sát ảnh và chưa được kiểm chứng riêng.
+Trên val, mô hình train\_all sai 15 ảnh: bỏ sót 10 ảnh Bị chặn và báo nhầm 5 ảnh Còn lối đi thành Bị chặn. Có hai quy luật đáng chú ý. Thứ nhất, 7 trong 10 ảnh bị bỏ sót từng được hai người gán chọn nhãn khác nhau và phải phân xử, so với 12 trong 25 ảnh Bị chặn mà mô hình tìm được; vì vậy các ảnh bị bỏ sót một phần là những ca mà con người cũng thấy khó. Thứ hai, cả 5 ảnh báo nhầm đều được cả hai người gán xếp vào Còn lối đi, và ở 4 ảnh trong số đó một trong hai người gán có ghi nhận xe máy đậu. Hình~\ref{fig:cnn-errors} cho thấy ba trong các ca sai này; các giả thuyết dưới đây đến từ việc quan sát ảnh và chưa được kiểm chứng riêng.
 
 \begin{figure}[htbp]
 \centering

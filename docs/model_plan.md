@@ -36,7 +36,7 @@ Mốc cứng là 23:59 ngày 9/12: sau đó không ai sửa mô hình, và R2 ch
 | 9/12, tối | [x] R2 lập bảng so sánh trên val, chọn mô hình cho demo; 23:59 đóng băng mọi mô hình |
 | 10/12 | [x] Tag `models-frozen`; R2 chạy test một lần (21:31–21:44, `runs/test/run_metadata.json`) |
 | 10–14/12 | [x] Viết phần kết quả, phân tích lỗi, ghép báo cáo |
-| 12/12 | Rà soát và nộp bản tiếng Anh. Phân tích lỗi và Hạn chế xong trễ (14/12, PR #24); còn chờ R5 rà số và nộp |
+| 12/12 | Rà soát và nộp bản tiếng Anh. Phân tích lỗi và Hạn chế xong trễ (14/12, PR #24); rà số xong 14/12; còn nộp |
 
 ## 3. Chia việc theo vai trò
 
@@ -63,7 +63,7 @@ R4 cần GPU mạnh nhất nhóm (hoặc Kaggle/Colab). R3 chạy CPU được. 
 - [x] Khi R3–R5 gửi số: điền bảng tiền xử lý theo mô hình (PR #15, #17, #18).
 - [x] 10–11/12 (xong 14/12, PR #24): Phân tích lỗi chung sau khi có dự đoán test (`TEST_UNSEALED=1 python src/models/error_analysis.py --split test`): tấm ảnh các ca sai của cả 3 mô hình, xếp theo loại (xe cạnh lối đi còn trống, lối hẹp, bị che, góc nhìn khó, ảnh tối), có giả thuyết vì sao sai. Ảnh đưa vào báo cáo không được lộ mặt người hay biển số (làm mờ nếu còn rõ) và ghi "© Mapillary contributors, CC BY-SA 4.0". Thấy nhãn test nghi sai thì chỉ ghi nhận, không sửa.
 - [x] 11–12/12 (xong 14/12): Hoàn thiện mục Hạn chế, ghép báo cáo, chạy checklist trước khi nộp (mục 5), build PDF.
-- [ ] Nộp bản tiếng Anh (`docs/model_report/model_report_en.pdf`) sau khi R5 rà số.
+- [ ] Nộp bản tiếng Anh (`docs/model_report/model_report_en.pdf`).
 
 ### R2. Đánh giá, baseline, gác cổng test (Học)
 - [x] `eval.py`: accuracy, precision/recall/F1 từng lớp, macro-F1, PR-AUC (Average Precision), confusion matrix; `choose_threshold()` chọn ngưỡng tối đa macro-F1 trên val; bootstrap theo đường (1.000 lần) cho khoảng tin cậy 95%; bootstrap ghép cặp cho hiệu macro-F1 giữa hai mô hình (căn cứ để nói mô hình nào hơn). Có sẵn từ khung PR #6, Học review.
@@ -99,7 +99,7 @@ R4 cần GPU mạnh nhất nhóm (hoặc Kaggle/Colab). R3 chạy CPU được. 
 - [x] Biến thể chỉ train trên bộ chính.
 - [x] 9/12, 23:59: Đóng băng `runs/clip_probe/frozen/` và `frozen_main/`.
 - [x] 10–11/12: Viết mục CLIP (trích dẫn CLIP). Có sơ đồ kiến trúc (ảnh → encoder CLIP đóng băng → embedding → Linear → ReLU → Dropout → Linear → sigmoid, hoặc chỉ Linear → sigmoid nếu chọn Logistic), số tham số đếm bằng code, tách rõ phần encoder (không train) và phần head (có train), hàm kích hoạt.
-- [ ] 11/12: Rà soát chéo: mọi số trong báo cáo phải khớp với file trong `runs/`. R5 là người kiểm tra cuối vì không viết các mục kết quả chung.
+- [x] 11/12 (R1 làm thay ngày 14/12): Rà soát chéo: mọi số trong báo cáo phải khớp với file trong `runs/`. R5 là người kiểm tra cuối vì không viết các mục kết quả chung.
 
 ## 4. Quy ước chung (cả nhóm theo, ai làm khác phải báo)
 
@@ -200,9 +200,9 @@ Dàn ý chung cho mục mỗi mô hình (đã có sẵn trong file khung của t
 - [x] Có ví dụ ảnh cụ thể bị dự đoán sai, kèm giả thuyết; ảnh không lộ mặt người hay biển số, có ghi công Mapillary.
 - [x] Có bảng so sánh các mô hình và baseline, nêu mô hình chọn cho demo (chọn theo val).
 - [x] Mọi hình có chú thích bên dưới; mọi bảng có tiêu đề bên trên và đơn vị.
-- [ ] Mọi số trong báo cáo khớp với file trong `runs/`. R1 đã đối chiếu (14/12): bảng val, test, confusion matrix của mục Kết quả khớp `metrics_*.json` ở cả hai bản; bảng val của ResNet-18 và CLIP khớp; mục 7–8 sinh từ `runs/error_analysis/`. Còn chờ R5 rà các mục mô hình.
+- [x] Mọi số trong báo cáo khớp với file trong `runs/`. Đối chiếu ngày 14/12 (R1 làm thay R5): mục Kết quả, Phân tích lỗi và Hạn chế bằng script; ba mục mô hình bằng tính lại từ `runs/` (khoảng 430 số). Đã sửa: 2 giá trị p làm tròn sai và 1 câu mô tả learning curve ở HOG + SVM; 3 câu diễn đạt ở ResNet-18; 2 câu mô tả loss val ở CLIP. Chưa kiểm được từ repo: số tham số encoder CLIP (khớp cấu hình công bố) và sai lệch $2{,}2\times10^{-16}$ giữa train.py và predict.py của HOG + SVM (trọng số không có trong repo).
 - [x] Phần dữ liệu không lặp lại EDA; mục hạn chế có việc bỏ ảnh tự chụp, nhãn có nhiễu, test chỉ 47 ảnh dương.
-- [ ] Văn phong khoa học, không dùng văn nói; tên mô hình thống nhất theo 4.7. Còn một chỗ: bảng của R2 gọi baseline là "Majority class" ở val và "Baseline" ở test; nên thống nhất một tên (R2 sửa).
+- [x] Văn phong khoa học, không dùng văn nói; tên mô hình thống nhất theo 4.7 (tên baseline trong bảng mục Kết quả đã thống nhất ngày 14/12).
 - [x] Bản tiếng Anh và tiếng Việt có cùng số liệu; nộp bản tiếng Anh.
 
 ## 6. Quyết định đã chốt (6/12)

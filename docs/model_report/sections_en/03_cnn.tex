@@ -48,7 +48,7 @@ The network keeps the ImageNet-pretrained convolutional body of ResNet-18 and re
 \label{fig:cnn-arch}
 \end{figure}
 
-\paragraph{Number of parameters.} Table~\ref{tab:cnn-params} lists the parameters of each part, counted on the model itself. The network has 11,177,025 parameters, 99.99\% of them in the pretrained body; the new output layer adds 513. In the chosen setting (Section~\ref{sec:cnn-tuning}) the first convolution and stages 1--2 are frozen, which leaves 10,493,953 trained parameters. The batch-normalisation layers also store 9,600 running means and variances and 20 counters; these are not trained by gradient descent and are not counted.
+\paragraph{Number of parameters.} Table~\ref{tab:cnn-params} lists the parameters of each part, counted on the model itself. The network has 11,177,025 parameters, more than 99.99\% of them in the pretrained body; the new output layer adds 513. In the chosen setting (Section~\ref{sec:cnn-tuning}) the first convolution and stages 1--2 are frozen, which leaves 10,493,953 trained parameters. The batch-normalisation layers also store 9,600 running means and variances and 20 counters; these are not trained by gradient descent and are not counted.
 
 \begin{table}[htbp]\centering
 \caption{Parameters of ResNet-18 by part (unit: parameters)}\label{tab:cnn-params}
@@ -130,7 +130,7 @@ Trial & Size & LR & WD & Frozen & Aug. & Drop. & Best epoch & Macro-F1 & PR-AUC 
 \note{LR: learning rate of the pretrained body; WD: weight decay; Frozen: layers kept at the ImageNet weights, up to and including the stage named; Aug.: augmentation level; Drop.: dropout. Trial 9 is the chosen setting.}
 \end{table}
 
-\paragraph{Selection rule.} Trial 5 has the highest validation macro-F1 (0.916). The team rule, fixed before tuning, is that when two settings differ by less than the uncertainty of the validation estimate, the simpler one is kept. For each trial, a paired street-level bootstrap gave a 95\% interval for its difference in macro-F1 from trial 5. The intervals for trials 6, 7, 9 and 10 contain zero (for trial 9: $+0.049$, interval $[-0.063;\,+0.127]$); the other seven trials are below trial 5. Of these five settings, trial 9 is the simplest: it takes the smaller input (224 rather than 384 pixels), trains the fewest parameters (10,493,953, against 11,019,521 for trial 7 and 11,177,025 for trials 5, 6 and 10) and uses no dropout. Trial 9 is therefore the chosen setting, trained with seed 42 on both data variants.
+\paragraph{Selection rule.} Trial 5 has the highest validation macro-F1 (0.916). The team rule, fixed before tuning, is that when two settings differ by less than the uncertainty of the validation estimate, the simpler one is kept. For each trial, a paired street-level bootstrap gave a 95\% interval for its difference in macro-F1 from trial 5. The intervals for trials 6, 7, 9 and 10 contain zero (trial 5 minus trial 9: $+0.049$, interval $[-0.063;\,+0.127]$); the other seven trials are below trial 5. Of these five settings, trial 9 is the simplest: it takes the smaller input (224 rather than 384 pixels), trains the fewest parameters (10,493,953, against 11,019,521 for trial 7 and 11,177,025 for trials 5, 6 and 10) and uses no dropout. Trial 9 is therefore the chosen setting, trained with seed 42 on both data variants.
 
 \paragraph{What the search shows.} The two 384-pixel trials are among the three highest (0.916 and 0.860), which agrees with the concern that narrow paths lose detail at 224 pixels, and the four trials with the smallest learning rate ($3\cdot10^{-5}$) are among the five lowest. No other hyperparameter shows a consistent effect. With only three validation streets, these patterns are indicative rather than conclusive.
 
@@ -202,7 +202,7 @@ Macro-F1, three seeds (mean $\pm$ SD) & $0.842 \pm 0.022$ & $0.801 \pm 0.017$ \\
 
 \subsection{Errors}
 
-On validation data the train\_all model makes 15 errors: 10 missed blocked images and 5 passable images flagged as blocked. Two patterns stand out. First, 7 of the 10 missed images had been labelled differently by the two annotators and were settled by adjudication, compared with 12 of the 25 blocked images that the model finds; the missed images are therefore partly the cases that people also found hard. Second, all 5 false alarms are images that both annotators labelled passable, and in 4 of them the annotators noted parked motorbikes. Figure~\ref{fig:cnn-errors} shows three of these errors; the hypotheses below come from inspecting the images and were not tested separately.
+On validation data the train\_all model makes 15 errors: 10 missed blocked images and 5 passable images flagged as blocked. Two patterns stand out. First, 7 of the 10 missed images had been labelled differently by the two annotators and were settled by adjudication, compared with 12 of the 25 blocked images that the model finds; the missed images are therefore partly the cases that people also found hard. Second, all 5 false alarms are images that both annotators labelled passable, and in 4 of them one of the two annotators noted parked motorbikes. Figure~\ref{fig:cnn-errors} shows three of these errors; the hypotheses below come from inspecting the images and were not tested separately.
 
 \begin{figure}[htbp]
 \centering

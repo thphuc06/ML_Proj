@@ -17,8 +17,8 @@ Tám cấu hình được đánh giá trên cùng 242 ảnh validation của \te
 \toprule
 Mô hình & Tập train & Macro-F1 & Recall Bị chặn & AP \\
 \midrule
-Lớp đa số & \texttt{all} & 0.4610 [0.4468, 0.4787] & 0.0000 [0.0000, 0.0000] & 0.1446 \\
-Lớp đa số & \texttt{main} & 0.4610 [0.4468, 0.4787] & 0.0000 [0.0000, 0.0000] & 0.1446 \\
+Baseline lớp đa số & \texttt{all} & 0.4610 [0.4468, 0.4787] & 0.0000 [0.0000, 0.0000] & 0.1446 \\
+Baseline lớp đa số & \texttt{main} & 0.4610 [0.4468, 0.4787] & 0.0000 [0.0000, 0.0000] & 0.1446 \\
 HOG + SVM (RBF) & \texttt{all} & 0.7434 [0.7273, 0.7553] & 0.5429 [0.5000, 0.6250] & 0.5378 \\
 HOG + SVM (RBF) & \texttt{main} & 0.7249 [0.7126, 0.7290] & 0.6000 [0.5833, 0.6250] & 0.5108 \\
 ResNet-18 & \texttt{all} & 0.8667 [0.7958, 0.9455] & 0.7143 [0.6250, 0.8333] & 0.7655 \\
@@ -47,8 +47,8 @@ Lần chạy chính thức đánh giá 459 ảnh thuộc 4 đường, gồm 47 �
 \toprule
 Mô hình & Train & Acc. & Prec. & Recall & F1 & Macro-F1 [CI 95\%] & AP \\
 \midrule
-Baseline & \texttt{all} & 0.8976 & 0.0000 & 0.0000 & 0.0000 & 0.4730 [0.4484, 0.4842] & 0.1024 \\
-Baseline & \texttt{main} & 0.8976 & 0.0000 & 0.0000 & 0.0000 & 0.4730 [0.4484, 0.4842] & 0.1024 \\
+Baseline lớp đa số & \texttt{all} & 0.8976 & 0.0000 & 0.0000 & 0.0000 & 0.4730 [0.4484, 0.4842] & 0.1024 \\
+Baseline lớp đa số & \texttt{main} & 0.8976 & 0.0000 & 0.0000 & 0.0000 & 0.4730 [0.4484, 0.4842] & 0.1024 \\
 HOG + SVM & \texttt{all} & 0.8715 & 0.3421 & 0.2766 & 0.3059 & 0.6175 [0.5402, 0.6608] & 0.3388 \\
 HOG + SVM & \texttt{main} & 0.8584 & 0.3500 & 0.4468 & 0.3925 & 0.6562 [0.6349, 0.6763] & 0.3490 \\
 ResNet-18 & \texttt{all} & 0.9346 & 0.7297 & 0.5745 & 0.6429 & 0.8034 [0.7793, 0.8317] & 0.7120 \\
@@ -72,8 +72,8 @@ Macro-F1 cao nhất trên test là 0.8034 với ResNet-18 (\texttt{all}). Demo g
 \toprule
 Mô hình & Train & TN & FP & FN & TP & CI recall 95\% \\
 \midrule
-Baseline & \texttt{all} & 412 & 0 & 47 & 0 & [0.0000, 0.0000] \\
-Baseline & \texttt{main} & 412 & 0 & 47 & 0 & [0.0000, 0.0000] \\
+Baseline lớp đa số & \texttt{all} & 412 & 0 & 47 & 0 & [0.0000, 0.0000] \\
+Baseline lớp đa số & \texttt{main} & 412 & 0 & 47 & 0 & [0.0000, 0.0000] \\
 HOG + SVM & \texttt{all} & 387 & 25 & 34 & 13 & [0.1538, 0.3953] \\
 HOG + SVM & \texttt{main} & 373 & 39 & 26 & 21 & [0.3654, 0.5263] \\
 ResNet-18 & \texttt{all} & 402 & 10 & 20 & 27 & [0.4762, 0.6538] \\
@@ -96,7 +96,7 @@ CLIP + Logistic & \texttt{main} & 356 & 56 & 27 & 20 & [0.2692, 0.6486] \\
 \toprule
 Mô hình & $\Delta$ macro-F1 & CI 95\% \\
 \midrule
-Baseline & 0.0000 & [0.0000, 0.0000] \\
+Baseline lớp đa số & 0.0000 & [0.0000, 0.0000] \\
 HOG + SVM & -0.0387 & [-0.1226, 0.0006] \\
 ResNet-18 & 0.0697 & [0.0036, 0.1400] \\
 CLIP & 0.1137 & [0.0490, 0.1858] \\
