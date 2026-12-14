@@ -1,35 +1,225 @@
 % ==============================================================================
 % HOG + SVM  (owner: R3)
 % Vietnamese counterpart: sections/02_hog_svm.tex. This English file is the submitted edition.
+% Numbers come from runs/hog_svm/ (val and tuning) and runs/test/ via error_analysis.py (brightness check).
 % ==============================================================================
 \section{HOG + SVM}
 \label{sec:hogsvm}
 
-% OUTLINE (write under each heading; keep the order so the three models can be compared)
-%
-% \subsection{Why this model}
-%
-% \subsection{Features and classifier}
-%
-% \subsection{Model-specific preprocessing}
-%   Greyscale, input size, HOG parameters, feature standardisation. No horizontal flip (the crop always looks to the right of the vehicle).
-%   Also fill this model's row of Table~\ref{tab:preprocess} in sections_en/01_dulieu.tex (ask R1).
-%
-% \subsection{Loss and optimiser}
-%   Hinge loss, C, class weights. Linear SVM trained with SGDClassifier(loss="hinge") per epoch; RBF SVC solved by its own QP solver (no gradient optimiser).
-%
-% \subsection{Hyperparameters and tuning}
-%   Table: parameter, values tried, value chosen (from runs/hog_svm/tuning_log.csv). Chosen on val only.
-%
-% \subsection{Learning curves}
-%   Figure: plot_learning_curves(..., lang="en"); loss, accuracy and macro-F1 on train and val; say whether
-%   the model underfits or overfits and why. Train has 27.7% blocked images and val 14.5%, so part of the
-%   train/val loss gap comes from the class balance.
-%   The RBF SVC has no epochs: plot its learning curve against training size (x="train_size") and say so.
-%
-% \subsection{Validation results, two train variants}
-%   train_all (--subset all) and train_main (--subset main): accuracy, P/R/F1 of the blocked class,
-%   macro-F1, PR-AUC, street bootstrap intervals, confusion matrix.
-%
-% \subsection{Errors}
-%   3 to 5 val images predicted wrongly: true label, prediction, score, likely cause. Credit images with \cc.
+\subsection{Why this model}
+
+Among the three model families compared in this report, HOG + SVM serves as the classical, hand-crafted baseline: it tests how far explicit edge-orientation descriptors paired with a maximum-margin classifier can go before moving to end-to-end deep learning (ResNet-18) or large-scale pretrained representations (CLIP). Histograms of Oriented Gradients (HOG)~\cite{dalal2005hog} capture local shape and structural contours---such as parked motorbikes, stalls, barriers and kerb lines---while Support Vector Machines (SVM)~\cite{cortes1995svm} construct a regularised decision boundary that behaves predictably on small datasets of a few thousand images. The pipeline runs entirely on a CPU without a GPU, trains in seconds to under a minute, and offers a transparent point of reference for both accuracy and failure modes. Following the team's decisions, two SVM variants are evaluated on the same HOG representation: a linear SVM trained by epoch with stochastic gradient descent (providing the per-epoch learning curve required for the report) and a non-linear RBF-kernel SVM.
+
+\subsection{Features and classifier}
+
+Each image is represented by a fixed-length vector built from HOG features on the greyscale image, optionally concatenated with a normalised HSV colour histogram:
+\begin{itemize}
+  \item \textbf{HOG descriptor:} computed with 9 orientation bins (unsigned gradients), $16\times16$-pixel cells, $2\times2$-cell blocks and \texttt{L2-Hys} block normalisation. At $128\times128$ pixels, the image forms an $8\times8$ grid of cells ($7\times7$ overlapping blocks $\times 36$ bins), yielding \textbf{1,764} dimensions; at $256\times256$ pixels, the $16\times16$ cell grid ($15\times15$ blocks) yields \textbf{8,100} dimensions.
+  \item \textbf{Optional HSV histogram:} when enabled (\texttt{hsv\_bins = 16}), each of the three HSV channels (Hue, Saturation, Value) is binned into 16 intervals over $[0,1]$ and normalised to unit sum, adding \textbf{48} colour/luminance features for a total of \textbf{1,812} dimensions at $128\times128$ (or \textbf{8,148} at $256\times256$).
+\end{itemize}
+
+Two classifiers are trained on top of standardised features:
+\begin{enumerate}
+  \item \textbf{Linear SVM (\texttt{SGDClassifier}):} learns a hyperplane $w^\top x + b = 0$ via stochastic gradient descent on L2-regularised hinge loss across epochs.
+  \item \textbf{RBF-kernel SVM (\texttt{SVC}):} maps features implicitly into a non-linear space via the radial basis function kernel $K(x, x') = \exp(-\gamma \|x - x'\|^2)$ with $\gamma = \texttt{scale} = 1 / (d \cdot \operatorname{Var}(X))$.
+\end{enumerate}
+
+The frozen configuration selected on validation uses the RBF kernel at $128\times128$ with 16-bin HSV histograms and $C = 0.1$. Because $C = 0.1$ imposes strong regularisation (a soft margin), the classifier retains a large fraction of the training points as support vectors: \textbf{2,290 of 2,509} training images (\textbf{91.3\%}; 1,644 Passable and 646 Blocked) in \textbf{train\_all}, and \textbf{1,099 of 1,114} (\textbf{98.7\%}; 982 Passable and 117 Blocked) in \textbf{train\_main}.
+
+\subsection{Model-specific preprocessing}
+
+Every $640\times640$ original crop is resized with bilinear interpolation to the target square resolution ($128\times128$ in the frozen models), converted to greyscale in $[0,1]$ for HOG extraction, and converted to HSV for the optional colour histogram. After feature extraction, a \texttt{StandardScaler} (zero mean, unit variance per feature) is fitted \emph{strictly on the training split} and applied unchanged to validation and test splits. No horizontal flip is applied because the sidewalk always lies on the right side of the crop by construction (Section~\ref{sec:data}), and no random augmentation is used (Table~\ref{tab:preprocess}). Both \f{train.py} and \f{predict.py} call the same feature-extraction module (\f{src/models/hog_svm/features.py}), ensuring zero preprocessing drift between training and test evaluation (verified to within $2.2\times10^{-16}$ on validation scores).
+
+\subsection{Loss and optimiser}
+
+\paragraph{Loss function.} Both SVM variants minimise the L2-regularised \textbf{hinge loss}, $\max(0, 1 - y_i f(x_i))$ with $y_i \in \{-1, +1\}$, which directly enforces a geometric margin around the decision boundary and outputs signed margin scores (\texttt{decision\_function}) where higher values indicate the Blocked class. Because the Blocked class accounts for only 27.7\% of train\_all and 10.6\% of train\_main, both classifiers use \texttt{class\_weight="balanced"} (weighting each sample inversely to its class frequency in train) so that the minority Blocked class carries equal total weight in the objective.
+
+\paragraph{Optimiser and schedule.} The two variants differ fundamentally in how they solve this objective:
+\begin{itemize}
+  \item \textbf{Linear SVM (\texttt{SGDClassifier}):} trained for 40 epochs with \texttt{partial\_fit} (training order reshuffled each epoch with seed 42) and an inverse-scaling learning-rate schedule, $\eta_t = \eta_0 / t^{p}$ with $\eta_0 = 0.01$ and $p = 0.25$. To avoid overfitting the decision threshold to the 35 blocked validation images during training, the best epoch is selected strictly by the \emph{minimum weighted validation hinge loss}; the decision threshold is chosen once afterwards via \texttt{choose\_threshold()}.
+  \item \textbf{RBF SVC:} solved by the dual quadratic programming solver (SMO in \texttt{libsvm}), which has no epochs, mini-batches or gradient-descent learning-rate schedule. Its learning curve is therefore recorded against stratified training-set size ($20\%, 40\%, 60\%, 80\%, 100\%$ of train).
+\end{itemize}
+
+\subsection{Hyperparameters and tuning}
+\label{sec:hog-tuning}
+
+Hyperparameters were tuned by a fixed \textbf{24-configuration grid search} on train\_all, evaluated on the fixed validation split (random cross-validation was not used because it would mix images from the same street across folds). The grid size stays within the team's 30-trial limit to reduce the risk of fitting the 35 blocked validation images by chance. Table~\ref{tab:hog-hparams} summarises the search space and selected settings, and Table~\ref{tab:hog-trials} lists representative results from \f{runs/hog_svm/tuning_log.csv}.
+
+\begin{table}[!ht]\centering
+\caption{Hyperparameters of HOG + SVM: search grid (24 trials on train\_all) and frozen values}\label{tab:hog-hparams}
+\small
+\begin{tabular}{lll}
+\toprule
+Hyperparameter & Values tried & Frozen setting \\
+\midrule
+Input size (px) & $128\times128$, $256\times256$ & $128\times128$ \\
+HSV histogram bins (per channel) & 0 (HOG only), 16 (+48 dims) & 16 (1,812 dims total) \\
+Classifier family & Linear (\texttt{SGD}), RBF (\texttt{SVC}) & RBF (\texttt{SVC}) \\
+Regularisation: \texttt{SGD} $\alpha$ & $10^{-3}$, $10^{-2}$, $10^{-1}$ & -- (best SGD: $10^{-2}$) \\
+Regularisation: \texttt{SVC} $C$ & 0.1, 1.0, 10.0 & 0.1 \\
+Class weight & \texttt{balanced} & \texttt{balanced} \\
+\bottomrule
+\end{tabular}
+\note{fixed in every trial: HOG 9 orientations, $16\times16$ px/cell, $2\times2$ cells/block, \texttt{L2-Hys}, \texttt{StandardScaler} on train, $\gamma=\texttt{scale}$ for RBF, $\eta_0=0.01$ with \texttt{invscaling} ($p=0.25$, 40 epochs) for SGD, seed 42.}
+\end{table}
+
+\begin{table}[!ht]\centering
+\caption{Representative trials from the 24-configuration grid search on train\_all (validation metrics at each trial's validation threshold, unit: 0--1 except threshold)}\label{tab:hog-trials}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{llrrcccc}
+\toprule
+Classifier & Size & HSV & $\alpha$ / $C$ & Threshold & Macro-F1 & PR-AUC & Recall(1) \\
+\midrule
+\textbf{RBF (frozen)} & \textbf{128} & \textbf{16} & $\mathbf{C=0.1}$ & \textbf{0.432} & \textbf{0.743} & \textbf{0.538} & \textbf{0.543} \\
+RBF & 128 & 16 & $C=10.0$ & $-0.044$ & 0.740 & 0.578 & 0.600 \\
+RBF & 128 & 0  & $C=10.0$ & $-0.087$ & 0.735 & 0.547 & 0.600 \\
+RBF & 128 & 0  & $C=0.1$  & 0.343    & 0.731 & 0.530 & 0.657 \\
+RBF & 128 & 16 & $C=1.0$  & 0.062    & 0.727 & 0.566 & 0.686 \\
+RBF & 256 & 16 & $C=0.1$  & 0.348    & 0.703 & 0.441 & 0.543 \\
+SGD (best linear) & 128 & 16 & $\alpha=0.01$ & 1.234 & 0.703 & 0.496 & 0.629 \\
+SGD & 128 & 0  & $\alpha=0.01$ & 1.306 & 0.698 & 0.457 & 0.600 \\
+SGD & 256 & 16 & $\alpha=0.001$ & 5.211 & 0.617 & 0.286 & 0.371 \\
+\bottomrule
+\end{tabular}
+\note{all 24 trials are logged in \f{runs/hog_svm/tuning_log.csv}. Best SGD stops at epoch 4 (minimum validation hinge loss 0.740).}
+\end{table}
+
+Three clear patterns emerge from the grid search:
+\begin{enumerate}
+  \item \textbf{Resolution:} $128\times128$ (1,764--1,812 dimensions) consistently outperforms $256\times256$ (8,100--8,148 dimensions) across every classifier and regularisation setting (128~px RBF: 0.722--0.743 vs.\ 256~px RBF: 0.679--0.703; 128~px SGD: 0.676--0.703 vs.\ 256~px SGD: 0.617--0.681). With 2,509 training images, quadrupling the HOG feature dimensionality dilutes distance-based margins and hurts generalisation.
+  \item \textbf{Non-linear vs.\ linear boundary:} all six 128~px RBF models (0.722--0.743) outperform all six 128~px linear SGD models (0.676--0.703), with the top RBF leading the best SGD by $+0.040$ macro-F1.
+  \item \textbf{Choice of $C = 0.1$:} RBF with $C = 0.1$ and 16-bin HSV achieves the highest validation macro-F1 (0.743), slightly ahead of $C = 10$ (0.740) and HOG-only $C = 0.1$ (0.731). Crucially, $C = 10$ memorises the training split completely (training accuracy and macro-F1 equal 1.000 at every training size), whereas $C = 0.1$ keeps a soft margin (training macro-F1 0.741 at threshold 0) and is therefore chosen to limit overfitting. Because validation contains only three streets, the paired bootstrap intervals against $C = 10$ and against HOG-only ($C = 0.1$) remain wide and include zero; this selection uncertainty is noted explicitly.
+\end{enumerate}
+
+\subsection{Learning curves}
+
+Figure~\ref{fig:hog-lc} shows both learning curves on train\_all: the per-epoch curve of the best linear SGD model (\texttt{20261208-2043-2}, $\alpha = 0.01$) and the training-size curve of the frozen RBF SVC (\texttt{20261208-2043-4}, $C = 0.1$, which has no epochs because it is solved by QP).
+
+\begin{figure}[!ht]
+\centering
+\begin{subfigure}{\linewidth}\centering
+\includegraphics[width=\linewidth]{hog_svm_lc_sgd.pdf}
+\caption{Linear SVM (\texttt{SGDClassifier}, $128\times128$, HSV 16, $\alpha=0.01$) by epoch (threshold 0 in logs; best epoch 4 by minimum validation hinge loss).}
+\label{fig:hog-lc-sgd}
+\end{subfigure}
+
+\vspace{0.5em}
+\begin{subfigure}{\linewidth}\centering
+\includegraphics[width=\linewidth]{hog_svm_lc_rbf.pdf}
+\caption{Frozen RBF SVC ($128\times128$, HSV 16, $C=0.1$) by stratified training size (20\%--100\% of train\_all; threshold 0 in logs).}
+\label{fig:hog-lc-rbf}
+\end{subfigure}
+\caption{Learning curves of HOG + SVM on train\_all and validation (loss, accuracy and macro-F1 at threshold 0).}
+\label{fig:hog-lc}
+\end{figure}
+
+\paragraph{Convergence and oscillation.} In the linear SGD curve (Figure~\ref{fig:hog-lc-sgd}), training hinge loss decreases steadily from 0.694 at epoch 1 to 0.197 at epoch 40, while training macro-F1 rises from 0.728 to 0.905. Validation hinge loss drops sharply to its minimum of 0.740 at epoch 4 (validation macro-F1 0.635 at threshold 0), then rebounds and oscillates between 0.753 and 1.008 through epoch 40. In the RBF curve (Figure~\ref{fig:hog-lc-rbf}), training at the smallest subsample ($N = 501$) collapses to predicting the majority class at threshold 0 (validation macro-F1 0.461). From $N = 1{,}003$ to $2{,}509$, both training loss ($0.737 \to 0.604$) and validation loss ($0.821 \to 0.702$) decrease smoothly, while validation macro-F1 at threshold 0 stabilises around 0.618--0.628 before rising to 0.743 once the validation threshold (0.432) is applied.
+
+\paragraph{Train--validation gap and overfitting/underfitting.} Part of the gap between training and validation loss stems from class-balance shift rather than overfitting alone: train\_all has 27.7\% Blocked images whereas validation has 14.5\%, and the class weights are fixed from train. Even accounting for this shift, the linear SGD model clearly overfits after epoch 4 (training macro-F1 reaches 0.905 while validation macro-F1 stagnates near 0.64). For the frozen RBF model at $C = 0.1$, training macro-F1 at threshold 0 is modest (0.741 on train\_all, 0.786 on train\_main) and 91.3\%--98.7\% of training points are support vectors. Thus, rather than severe memorisation (as seen at $C = 10$), the frozen model trades off some training fit for a smoother boundary---showing mild underfitting on the raw threshold-0 logs while still losing performance when moving from validation (0.743) to unseen test streets (0.618; Section~\ref{sec:results}). Regularisation measures applied are strong margin penalty ($C = 0.1$), dimensionality control ($128\times128$), train-only feature scaling, early stopping by minimum validation loss (for SGD), and limiting tuning to 24 trials.
+
+\subsection{Validation results, two train variants}
+
+Table~\ref{tab:hog-val} reports the validation metrics of the two frozen HOG + SVM models (\textbf{train\_all} and \textbf{train\_main}, both using RBF $128\times128$, HSV 16, $C = 0.1$) at their validation-selected thresholds, with 95\% street-bootstrap confidence intervals~\cite{efron1993bootstrap}. For reference, the majority-class baseline (always predicting Passable) reaches 0.855 accuracy and 0.461 macro-F1 on validation. Figure~\ref{fig:hog-cm} displays the corresponding confusion matrices and Figure~\ref{fig:hog-pr} shows the validation precision--recall curve of the frozen \texttt{train\_all} model against the majority-class baseline.
+
+\begin{table}[H]\centering
+\caption{Validation results of frozen HOG + SVM (RBF, $128\times128$, HSV 16, $C=0.1$) at validation thresholds (unit: 0--1 except threshold; 95\% street-bootstrap intervals in brackets)}\label{tab:hog-val}
+\small
+\begin{tabular}{lcc}
+\toprule
+Metric & train\_all (\texttt{frozen}) & train\_main (\texttt{frozen\_main}) \\
+\midrule
+Accuracy                 & 0.8760 [0.8462, 0.9184] & 0.8512 [0.8182, 0.8980] \\
+Precision, blocked class & 0.5758 [0.5000, 0.6154] & 0.4884 [0.4167, 0.5294] \\
+Recall, blocked class    & 0.5429 [0.5000, 0.6250] & 0.6000 [0.5833, 0.6250] \\
+F1, blocked class        & 0.5588 [0.5455, 0.5714] & 0.5385 [0.5000, 0.5625] \\
+Macro-F1                 & 0.7434 [0.7273, 0.7553] & 0.7249 [0.7126, 0.7290] \\
+PR-AUC (AP)              & 0.5378 [0.4926, 0.5824] & 0.5108 [0.4265, 0.6768] \\
+\midrule
+Decision threshold       & 0.4323                  & 0.1321 \\
+Support vectors          & 2,290 / 2,509 (91.3\%)  & 1,099 / 1,114 (98.7\%) \\
+\bottomrule
+\end{tabular}
+\note{validation split: 242 images, 35 blocked, 3 streets. Bootstrap resamples whole streets 1,000 times (seed 42). Numbers match Table~\ref{tab:r2-val} in Section~\ref{sec:results}.}
+\end{table}
+
+\paragraph{Effect of enrichment on validation.} On validation, \textbf{train\_all} leads \textbf{train\_main} by $+0.0185$ in macro-F1 (paired street-bootstrap 95\% CI $[+0.0140, +0.0337]$) and by $+0.0270$ in PR-AUC, reducing false positives from 22 to 14 (precision $0.488 \to 0.576$) at the cost of two additional missed blocked images (recall $0.600 \to 0.543$, 19 vs.\ 21 of 35 detected). However, as reported in Section~\ref{sec:results}, this ranking reverses on the official test split (\textbf{train\_main} macro-F1 0.6562 vs.\ \textbf{train\_all} 0.6175, $\Delta = -0.0387$): without learned domain-invariant representations, HOG + SVM appears more sensitive to the domain shift between enrichment images and natural street crops than ResNet-18 or CLIP.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.44\linewidth}\centering
+\includegraphics[width=\linewidth]{hog_svm_cm_all.pdf}
+\caption{train\_all (threshold 0.432)}
+\end{subfigure}\hfill
+\begin{subfigure}{0.44\linewidth}\centering
+\includegraphics[width=\linewidth]{hog_svm_cm_main.pdf}
+\caption{train\_main (threshold 0.132)}
+\end{subfigure}
+\caption{Validation confusion matrices of frozen HOG + SVM (rows: true label; cells: image counts and row shares).}
+\label{fig:hog-cm}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.56\linewidth]{hog_svm_pr_val.pdf}
+\caption{Validation precision--recall curve of frozen HOG + SVM (\texttt{train\_all}, $\text{AP} = 0.538$) compared with the majority-class baseline ($\text{AP} = 0.145$).}
+\label{fig:hog-pr}
+\end{figure}
+
+\subsection{Brightness shortcut check}
+\label{sec:brightness}
+
+As noted in the data report and Section~\ref{sec:errors}, blocked crops are darker on average than passable crops, creating a risk that models exploit image brightness as a shortcut rather than detecting obstacles. We test this hypothesis in two stages: first with a brightness-only baseline on validation, and second by breaking down the official test predictions of all three frozen model families across brightness quartiles.
+
+\paragraph{Validation check (brightness-only baseline).} A logistic regression classifier (\texttt{class\_weight="balanced"}) trained solely on the single mean greyscale intensity (0--255) of each crop achieves \textbf{macro-F1 0.569} (95\% CI $[0.540, 0.592]$) and \textbf{PR-AUC 0.206} ($[0.158, 0.353]$) on validation (identical for train\_all and train\_main; recall 0.286, precision 0.256, 10/35 blocked detected with 29 false alarms). Frozen HOG + SVM (0.743 macro-F1, 0.538 PR-AUC) exceeds this brightness-only baseline by $+0.174$ macro-F1 and $+0.332$ PR-AUC, confirming that it relies predominantly on non-brightness cues. Nevertheless, the Spearman rank correlation between HOG + SVM validation scores and image brightness is negative both overall ($\rho = -0.210$, $p = 0.001$) and \emph{within the Passable class alone} ($\rho_{y=0} = -0.186$, $p = 0.007$; false positives average 91.4 grey levels vs.\ 106.3 for true negatives), whereas within Blocked images it is negligible ($\rho_{y=1} = -0.023$, $p = 0.896$). This residual bias is consistent with including the Value channel of the 16-bin HSV histogram without brightness augmentation.
+
+\paragraph{Official test check across all three models.} On the 459 test images (47 blocked), blocked crops are again substantially darker than passable ones (mean greyscale 88.5 vs.\ 109.4; predicting solely from negated brightness yields ROC-AUC 0.684 and PR-AUC 0.226). Table~\ref{tab:brightness-test} partitions the test set into four brightness quartiles (Q1 darkest to Q4 brightest) using the saved predictions of all three frozen \texttt{train\_all} models (from \f{error_analysis.py}), and adds within-class Spearman correlations between predicted score and brightness.
+
+\begin{table}[H]\centering
+\caption{Brightness shortcut check on the official test split (\texttt{train\_all}, 459 images, 47 blocked): errors and macro-F1 by greyscale brightness quartile (0--255) and score--brightness Spearman correlation $\rho$}\label{tab:brightness-test}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lcrrccccccccc@{}}
+\toprule
+ & & & & \multicolumn{3}{c}{HOG + SVM} & \multicolumn{3}{c}{ResNet-18} & \multicolumn{3}{c}{CLIP + MLP} \\
+\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}
+Quartile & Range & Imgs & Blk & FP & FN & F1 & FP & FN & F1 & FP & FN & F1 \\
+\midrule
+Q1 (darkest)   & 29--86   & 115 & 18 & 9 & 14 & 0.571 & 3 & 6  & 0.841 & 9 & 6  & 0.768 \\
+Q2             & 86--104  & 115 & 17 & 8 & 10 & 0.673 & 0 & 10 & 0.767 & 6 & 10 & 0.693 \\
+Q3             & 104--124 & 114 & 9  & 4 & 7  & 0.608 & 3 & 3  & 0.819 & 4 & 6  & 0.664 \\
+Q4 (brightest) & 124--231 & 115 & 3  & 4 & 3  & 0.484 & 4 & 1  & 0.711 & 5 & 1  & 0.686 \\
+\midrule
+\multicolumn{4}{@{}l}{Spearman $\rho$ (all test)} & \multicolumn{3}{c}{$-0.197$ ($p{<}0.001$)} & \multicolumn{3}{c}{$-0.153$ ($p{=}0.001$)} & \multicolumn{3}{c}{$-0.274$ ($p{<}0.001$)} \\
+\multicolumn{4}{@{}l}{Spearman $\rho_{y=0}$ (Passable)} & \multicolumn{3}{c}{$-0.146$ ($p{=}0.003$)} & \multicolumn{3}{c}{$-0.070$ ($p{=}0.156$)} & \multicolumn{3}{c}{$-0.220$ ($p{<}0.001$)} \\
+\multicolumn{4}{@{}l}{Mean brightness: TN / FP} & \multicolumn{3}{c}{110.0 / 101.6} & \multicolumn{3}{c}{109.1 / 121.9} & \multicolumn{3}{c}{109.5 / 108.3} \\
+\bottomrule
+\end{tabular}
+\note{F1 denotes macro-F1 within each quartile (unit: 0--1). Blocked images are concentrated in Q1--Q2 (35 of 47), so Q4 has only 3 blocked images. On \texttt{train\_main}, the same within-class correlation pattern holds: ResNet-18 $\rho_{y=0}=-0.047$ ($p=0.341$), HOG + SVM $\rho_{y=0}=-0.160$ ($p=0.001$), CLIP + Logistic $\rho_{y=0}=-0.179$ ($p<0.001$).}
+\end{table}
+
+\paragraph{Findings.} All three models clearly surpass brightness-only ranking on test (PR-AUC 0.339--0.712 vs.\ 0.226 for brightness alone), so none relies solely on brightness. However, comparing within the Passable class ($\rho_{y=0}$, where the true label is fixed) separates the models cleanly by their preprocessing:
+\begin{itemize}
+  \item \textbf{ResNet-18} (trained with $\pm30\%$ brightness and contrast jitter) shows \emph{no statistically significant} brightness shortcut within Passable images ($\rho_{y=0} = -0.070$, $p = 0.156$; its 10 false positives are actually brighter on average than true negatives, 121.9 vs.\ 109.1). It maintains high macro-F1 across all four quartiles (0.711--0.841) and detects 2 of the 3 bright blocked images in Q4.
+  \item \textbf{HOG + SVM} (no augmentation, with HSV Value bins) retains a statistically significant mild bias towards darker scenes ($\rho_{y=0} = -0.146$, $p = 0.003$; FP brightness 101.6 vs.\ TN 110.0). Its false positives concentrate in Q1--Q2 (17 vs.\ 8 in Q3--Q4), and in Q4 it misses all 3 bright blocked images (macro-F1 0.484).
+  \item \textbf{CLIP + MLP} (frozen embeddings, no brightness augmentation) exhibits the strongest negative correlation within Passable images ($\rho_{y=0} = -0.220$, $p < 0.001$) and raises 9 false positives in Q1, yet its semantic representation still catches 2 of 3 blocked images in Q4 (macro-F1 0.686).
+\end{itemize}
+In summary, brightness acts as a \emph{secondary bias} for the two unaugmented models (HOG + SVM and CLIP), whereas explicit photometric augmentation during fine-tuning (ResNet-18) effectively removes it.
+
+\subsection{Errors}
+
+On validation, frozen HOG + SVM (\texttt{train\_all}, threshold 0.432) makes 30 errors out of 242 images: 16 false negatives (missed Blocked images) and 14 false positives (Passable images flagged as Blocked). Figure~\ref{fig:hog-errors} presents four representative errors---two false negatives and two false positives---illustrating the structural limits of hand-crafted gradient and colour-histogram features.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{hog_svm_val_errors.jpg}
+\caption{Four validation errors of frozen HOG + SVM (\texttt{train\_all}, threshold 0.432), (a)--(d) from left to right. (a) True: Blocked, predicted: Passable (score $-1.013$, brightness 117.2): wide intersection where parked motorbikes and stalls sit far back behind a large smooth roadway. (b) True: Blocked, predicted: Passable (score $+0.001$, brightness 86.0): a street-side beverage cart and scattered plastic stools block the tiled sidewalk beneath dense trees. (c) True: Passable, predicted: Blocked (score $+1.122$, brightness 82.3): three motorbikes and an umbrella stand beside a clear paved strip in shade. (d) True: Passable, predicted: Blocked (score $+0.889$, brightness 104.2): a wide passable sidewalk in front of closed accordion metal shutters (with only a small tray of bags at the far left and a seated person against the wall on the right). Images: \cc.}
+\label{fig:hog-errors}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{(a) Distant obstacles behind an open road (FN).} Because HOG aggregates gradients on a fixed $8\times8$ spatial grid at $128\times128$, the wide, uniform asphalt foreground dominates the lower half of the feature vector while the obstructing motorbikes and stalls occupy only a small band near the shopfronts. Combined with high brightness (117.2), the score falls deeply negative ($-1.013$).
+  \item \textbf{(b) Scattered low-profile obstacles (FN).} Unlike dense rows of parked motorbikes, a small beverage cart and low plastic stools leave patches of patterned pavement visible and produce weaker, less regular gradient magnitudes at $128\times128$; the score ($+0.001$) stays well below the 0.432 threshold.
+  \item \textbf{(c) Parked vehicles beside a remaining path in shade (FP).} Three motorbikes parked near the storefront generate strong local edge clutter, while the shaded foreground lowers mean brightness (82.3). Without a global representation of spatial continuity, HOG + SVM cannot distinguish vehicles occupying part of a wide sidewalk from vehicles blocking the entire path.
+  \item \textbf{(d) Architectural edge clutter with no major obstacle (FP).} Aside from a small tray of bags on the left and a person seated against the wall on the right, the walking surface is wide and unobstructed; yet the dense diamond-lattice metal shutters across the closed storefront produce intense high-frequency diagonal and vertical gradients. To a hand-crafted gradient descriptor, this regular background texture closely resembles the dense edge energy of cluttered obstacles, pushing the score to $+0.889$.
+\end{itemize}

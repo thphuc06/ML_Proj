@@ -1,31 +1,225 @@
 % ==============================================================================
 % HOG + SVM  (phụ trách: R3)
+% Bản tiếng Anh tương ứng: sections_en/02_hog_svm.tex (bản nộp).
+% Số liệu trích từ runs/hog_svm/ (val và tuning) và runs/test/ qua error_analysis.py (kiểm tra độ sáng).
 % ==============================================================================
 \section{HOG + SVM}
 \label{sec:hogsvm}
 
-% DÀN Ý (viết dưới mỗi mục, giữ thứ tự để ba mô hình so được với nhau)
-%
-% \subsection{Lý do chọn}
-%
-% \subsection{Đặc trưng và bộ phân loại}
-%
-% \subsection{Tiền xử lý riêng}
-%   Ảnh xám, kích thước, tham số HOG, chuẩn hóa đặc trưng. Không lật ảnh ngang (ảnh luôn nhìn về phía phải xe).
-%
-% \subsection{Hàm mất mát và bộ tối ưu}
-%   Hinge loss của SVM, hệ số C, trọng số lớp; bộ giải QP (không dùng optimizer theo gradient).
-%
-% \subsection{Siêu tham số và cách tinh chỉnh}
-%   Bảng: tham số, các giá trị đã thử, giá trị chọn (từ runs/hog_svm/tuning_log.csv). Chỉ chọn trên val.
-%
-% \subsection{Learning curve và nhận xét}
-%   Hình: runs/hog_svm/<run>/learning_curves.pdf; nói rõ underfit hay overfit và dấu hiệu.
-%
-% \subsection{Kết quả trên val, hai biến thể}
-%   Biến thể --subset all (kèm ảnh bổ sung) và --subset main: accuracy, P/R/F1 lớp Bị chặn,
-%   macro-F1, PR-AUC, khoảng tin cậy bootstrap theo đường, ma trận nhầm lẫn.
-%
-% \subsection{Các ca sai}
-%   3 đến 5 ảnh val bị đoán sai: nhãn thật, dự đoán, điểm số, nguyên nhân khả dĩ.
-%   Chú thích nguồn ảnh bằng \cc.
+\subsection{Lý do chọn}
+
+Trong ba họ mô hình được so sánh của báo cáo, HOG + SVM đóng vai trò chuẩn đối chứng cổ điển dùng đặc trưng thủ công: mô hình kiểm tra xem bộ mô tả biên hình dạng kết hợp bộ phân loại biên cực đại đạt tới đâu trước khi chuyển sang học sâu đầu cuối (ResNet-18) hoặc biểu diễn tiền huấn luyện quy mô lớn (CLIP). Histogram of Oriented Gradients (HOG)~\cite{dalal2005hog} nắm bắt cấu trúc cạnh và hình khối cục bộ---như xe máy đậu, quầy hàng, rào chắn và đường bó vỉa---trong khi Support Vector Machine (SVM)~\cite{cortes1995svm} xây dựng biên quyết định có điều chuẩn ổn định trên tập dữ liệu vài nghìn ảnh. Toàn bộ quy trình chạy hoàn toàn trên CPU không cần GPU, huấn luyện trong vài giây đến dưới một phút và dễ phân tích nguyên nhân sai. Theo quyết định của nhóm, hai biến thể SVM được thử trên cùng đặc trưng HOG: SVM tuyến tính huấn luyện theo epoch bằng stochastic gradient descent (cung cấp đường học theo epoch theo yêu cầu báo cáo) và SVM phi tuyến kernel RBF.
+
+\subsection{Đặc trưng và bộ phân loại}
+
+Mỗi ảnh được biểu diễn bằng một vector có độ dài cố định gồm đặc trưng HOG trên ảnh mức xám, tùy chọn nối thêm histogram màu HSV đã chuẩn hóa:
+\begin{itemize}
+  \item \textbf{Đặc trưng HOG:} tính với 9 hướng gradient không dấu, ô $16\times16$ pixel, khối $2\times2$ ô và chuẩn hóa khối \texttt{L2-Hys}. Ở kích thước $128\times128$ pixel, ảnh tạo thành lưới $8\times8$ ô ($7\times7$ khối chồng lấp $\times 36$ chiều), cho \textbf{1.764} chiều; ở kích thước $256\times256$ pixel, lưới $16\times16$ ô ($15\times15$ khối) cho \textbf{8.100} chiều.
+  \item \textbf{Histogram HSV tùy chọn:} khi bật (\texttt{hsv\_bins = 16}), mỗi kênh trong ba kênh HSV (Hue, Saturation, Value) được chia thành 16 khoảng trên $[0,1]$ và chuẩn hóa có tổng bằng 1, bổ sung \textbf{48} đặc trưng màu sắc/độ sáng, nâng tổng số chiều lên \textbf{1.812} ở $128\times128$ (hoặc \textbf{8.148} ở $256\times256$).
+\end{itemize}
+
+Hai bộ phân loại được huấn luyện trên vector đặc trưng đã chuẩn hóa:
+\begin{enumerate}
+  \item \textbf{SVM tuyến tính (\texttt{SGDClassifier}):} học siêu phẳng $w^\top x + b = 0$ bằng stochastic gradient descent tối ưu hàm mất mát hinge có điều chuẩn L2 qua từng epoch.
+  \item \textbf{SVM kernel RBF (\texttt{SVC}):} ánh xạ ngầm đặc trưng sang không gian phi tuyến qua hàm nhân $K(x, x') = \exp(-\gamma \|x - x'\|^2)$ với $\gamma = \texttt{scale} = 1 / (d \cdot \operatorname{Var}(X))$.
+\end{enumerate}
+
+Cấu hình đóng băng được chọn trên tập validation là RBF ở kích thước $128\times128$, có histogram HSV 16 bin và $C = 0{,}1$. Do $C = 0{,}1$ phạt lỗi nhẹ (biên mềm, điều chuẩn mạnh), bộ phân loại giữ lại tỷ lệ lớn mẫu huấn luyện làm support vector: \textbf{2.290 / 2.509} ảnh (\textbf{91,3\%}; 1.644 Còn lối đi và 646 Bị chặn) ở \textbf{train\_all}, và \textbf{1.099 / 1.114} ảnh (\textbf{98,7\%}; 982 Còn lối đi và 117 Bị chặn) ở \textbf{train\_main}.
+
+\subsection{Tiền xử lý riêng}
+
+Mỗi ảnh cắt gốc $640\times640$ được thu phóng bằng nội suy bilinear về kích thước vuông mục tiêu ($128\times128$ ở hai bản đóng băng), chuyển sang ảnh xám trong $[0,1]$ để trích HOG, và chuyển sang hệ màu HSV để tính histogram màu khi cấu hình yêu cầu. Sau khi trích đặc trưng, bộ chuẩn hóa \texttt{StandardScaler} (trung bình 0, phương sai 1 theo từng chiều) được fit \emph{chỉ trên tập train} rồi áp dụng nguyên vẹn cho val và test. Mô hình không lật ảnh ngang vì vỉa hè luôn nằm bên phải ảnh theo quy tắc cắt (Mục~\ref{sec:data}), và không dùng tăng cường dữ liệu ngẫu nhiên (Bảng~\ref{tab:preprocess}). Cả \f{train.py} và \f{predict.py} đều gọi chung mô-đun trích đặc trưng (\f{src/models/hog_svm/features.py}), bảo đảm tiền xử lý lúc huấn luyện và lúc dự đoán đồng nhất tuyệt đối (sai lệch điểm số tối đa trên val ở mức $2{,}2\times10^{-16}$).
+
+\subsection{Hàm mất mát và bộ tối ưu}
+
+\paragraph{Hàm mất mát.} Cả hai biến thể SVM đều tối thiểu hóa hàm mất mát \textbf{hinge} có điều chuẩn L2, $\max(0, 1 - y_i f(x_i))$ với $y_i \in \{-1, +1\}$, nhằm cực đại hóa lề hình học quanh biên quyết định và trả về điểm lề có dấu (\texttt{decision\_function}) trong đó giá trị càng cao càng nghiêng về lớp Bị chặn. Vì lớp Bị chặn chỉ chiếm 27,7\% ở train\_all và 10,6\% ở train\_main, cả hai bộ phân loại đều bật \texttt{class\_weight="balanced"} (gán trọng số nghịch đảo với tần suất lớp trên train) để lớp thiểu số Bị chặn có tổng đóng góp ngang bằng lớp Còn lối đi trong hàm mục tiêu.
+
+\paragraph{Bộ tối ưu và lịch tốc độ học.} Hai biến thể khác nhau cơ bản ở cơ chế giải bài toán tối ưu:
+\begin{itemize}
+  \item \textbf{SVM tuyến tính (\texttt{SGDClassifier}):} huấn luyện 40 epoch bằng \texttt{partial\_fit} (xáo trộn thứ tự train ở mỗi epoch theo seed 42) với lịch giảm tốc độ học \texttt{invscaling}, $\eta_t = \eta_0 / t^{p}$ ($\eta_0 = 0{,}01$, $p = 0{,}25$). Để tránh khớp nhầm ngưỡng quyết định vào 35 ảnh Bị chặn của tập val trong quá trình học, epoch tốt nhất được chọn nghiêm ngặt theo \emph{mất mát hinge có trọng số nhỏ nhất trên val}; ngưỡng quyết định chỉ chọn một lần sau cùng bằng \texttt{choose\_threshold()}.
+  \item \textbf{SVC kernel RBF:} giải trực tiếp bài toán quy hoạch toàn phương đối ngẫu bằng bộ giải SMO (\texttt{libsvm}), không có khái niệm epoch, mini-batch hay lịch tốc độ học theo gradient. Đường học của RBF vì vậy được vẽ theo kích thước tập huấn luyện lấy mẫu phân tầng ($20\%, 40\%, 60\%, 80\%, 100\%$ tập train).
+\end{itemize}
+
+\subsection{Siêu tham số và cách tinh chỉnh}
+\label{sec:hog-tuning}
+
+Siêu tham số được tinh chỉnh bằng \textbf{Grid Search cố định 24 cấu hình} trên train\_all và đánh giá trên tập val cố định (không dùng cross-validation ngẫu nhiên vì sẽ trộn ảnh cùng đường giữa các fold). Số cấu hình nằm trong giới hạn 30 lượt của nhóm nhằm giảm nguy cơ khớp nhầm vào 35 ảnh dương của val. Bảng~\ref{tab:hog-hparams} tóm tắt không gian tìm kiếm và cấu hình đóng băng; Bảng~\ref{tab:hog-trials} liệt kê các lượt tiêu biểu từ \f{runs/hog_svm/tuning_log.csv}.
+
+\begin{table}[!ht]\centering
+\caption{Siêu tham số của HOG + SVM: không gian Grid Search (24 lượt trên train\_all) và giá trị đóng băng}\label{tab:hog-hparams}
+\small
+\begin{tabular}{lll}
+\toprule
+Siêu tham số & Giá trị đã thử & Cấu hình đóng băng \\
+\midrule
+Kích thước đầu vào (px) & $128\times128$, $256\times256$ & $128\times128$ \\
+Số bin histogram HSV (mỗi kênh) & 0 (chỉ HOG), 16 (+48 chiều) & 16 (tổng 1.812 chiều) \\
+Bộ phân loại & Tuyến tính (\texttt{SGD}), RBF (\texttt{SVC}) & RBF (\texttt{SVC}) \\
+Điều chuẩn \texttt{SGD} $\alpha$ & $10^{-3}$, $10^{-2}$, $10^{-1}$ & -- (SGD tốt nhất: $10^{-2}$) \\
+Điều chuẩn \texttt{SVC} $C$ & 0,1; 1,0; 10,0 & 0,1 \\
+Trọng số lớp & \texttt{balanced} & \texttt{balanced} \\
+\bottomrule
+\end{tabular}
+\note{cố định ở mọi lượt: HOG 9 hướng, $16\times16$ px/ô, $2\times2$ ô/khối, \texttt{L2-Hys}, \texttt{StandardScaler} fit trên train, $\gamma=\texttt{scale}$ cho RBF, $\eta_0=0{,}01$ với \texttt{invscaling} ($p=0{,}25$, 40 epoch) cho SGD, seed 42.}
+\end{table}
+
+\begin{table}[!ht]\centering
+\caption{Các cấu hình tiêu biểu từ 24 lượt Grid Search trên train\_all (chỉ số trên val tại ngưỡng chọn trên val của từng lượt, đơn vị: 0--1 trừ ngưỡng)}\label{tab:hog-trials}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrcccc@{}}
+\toprule
+Phân loại & Cỡ (px) & HSV & $\alpha$ / $C$ & Ngưỡng & Macro-F1 & PR-AUC & Recall(1) \\
+\midrule
+\textbf{RBF (đóng băng)} & \textbf{128} & \textbf{16} & $\mathbf{C=0{,}1}$ & \textbf{0,432} & \textbf{0,743} & \textbf{0,538} & \textbf{0,543} \\
+RBF & 128 & 16 & $C=10{,}0$ & $-0{,}044$ & 0,740 & 0,578 & 0,600 \\
+RBF & 128 & 0  & $C=10{,}0$ & $-0{,}087$ & 0,735 & 0,547 & 0,600 \\
+RBF & 128 & 0  & $C=0{,}1$  & 0,343      & 0,731 & 0,530 & 0,657 \\
+RBF & 128 & 16 & $C=1{,}0$  & 0,062      & 0,727 & 0,566 & 0,686 \\
+RBF & 256 & 16 & $C=0{,}1$  & 0,348      & 0,703 & 0,441 & 0,543 \\
+SGD (tốt nhất) & 128 & 16 & $\alpha=0{,}01$ & 1,234 & 0,703 & 0,496 & 0,629 \\
+SGD & 128 & 0  & $\alpha=0{,}01$ & 1,306 & 0,698 & 0,457 & 0,600 \\
+SGD & 256 & 16 & $\alpha=0{,}001$ & 5,211 & 0,617 & 0,286 & 0,371 \\
+\bottomrule
+\end{tabular}
+\note{toàn bộ 24 lượt lưu tại \f{runs/hog_svm/tuning_log.csv}. Lượt SGD tốt nhất dừng ở epoch 4 (mất mát hinge val nhỏ nhất 0,740).}
+\end{table}
+
+Ba quy luật nổi bật rút ra từ 24 lượt thử:
+\begin{enumerate}
+  \item \textbf{Độ phân giải:} $128\times128$ (1.764--1.812 chiều) vượt trội nhất quán so với $256\times256$ (8.100--8.148 chiều) ở mọi bộ phân loại và mức điều chuẩn (RBF 128~px: 0,722--0,743 so với 256~px: 0,679--0,703; SGD 128~px: 0,676--0,703 so với 256~px: 0,617--0,681). Với 2.509 ảnh huấn luyện, tăng gấp bốn số chiều HOG làm loãng khoảng cách đặc trưng và giảm khả năng tổng quát hóa.
+  \item \textbf{Biên phi tuyến so với tuyến tính:} toàn bộ 6 cấu hình RBF ở 128~px (0,722--0,743) đều cao hơn toàn bộ 6 cấu hình SGD tuyến tính (0,676--0,703); bản RBF tốt nhất vượt SGD tốt nhất $+0{,}040$ macro-F1.
+  \item \textbf{Lý do chọn $C = 0{,}1$:} RBF với $C = 0{,}1$ và HSV 16 bin đạt macro-F1 val cao nhất (0,743), nhỉnh hơn $C = 10$ (0,740) và bản chỉ dùng HOG $C = 0{,}1$ (0,731). Quan trọng hơn, $C = 10$ ghi nhớ hoàn toàn tập train (accuracy và macro-F1 train đạt 1,000 ở mọi cỡ tập), trong khi $C = 0{,}1$ giữ biên mềm (macro-F1 train 0,741 tại ngưỡng 0), hạn chế nguy cơ quá khớp. Vì tập val chỉ có 3 đường, khoảng tin cậy bootstrap ghép cặp so với $C = 10$ và so với bản không HSV đều rộng và chứa 0; độ bất định chọn cấu hình này được ghi nhận thẳng thắn.
+\end{enumerate}
+
+\subsection{Learning curve và nhận xét}
+
+Hình~\ref{fig:hog-lc} trình bày hai đường học trên train\_all: đường học theo epoch của biến thể SGD tuyến tính tốt nhất (\texttt{20261208-2043-2}, $\alpha = 0{,}01$) và đường học theo kích thước tập huấn luyện của bản RBF SVC đóng băng (\texttt{20261208-2043-4}, $C = 0{,}1$, không có epoch vì dùng bộ giải QP).
+
+\begin{figure}[!ht]
+\centering
+\begin{subfigure}{\linewidth}\centering
+\includegraphics[width=\linewidth]{hog_svm_lc_sgd.pdf}
+\caption{SVM tuyến tính (\texttt{SGDClassifier}, $128\times128$, HSV 16, $\alpha=0{,}01$) theo epoch (ngưỡng 0 trong log; epoch tốt nhất là 4 theo mất mát hinge val nhỏ nhất).}
+\label{fig:hog-lc-sgd}
+\end{subfigure}
+
+\vspace{0.5em}
+\begin{subfigure}{\linewidth}\centering
+\includegraphics[width=\linewidth]{hog_svm_lc_rbf.pdf}
+\caption{SVC kernel RBF đóng băng ($128\times128$, HSV 16, $C=0{,}1$) theo kích thước tập huấn luyện phân tầng (20\%--100\% train\_all; ngưỡng 0 trong log).}
+\label{fig:hog-lc-rbf}
+\end{subfigure}
+\caption{Đường học (learning curve) của HOG + SVM trên train\_all và validation (loss, accuracy và macro-F1 tại ngưỡng 0).}
+\label{fig:hog-lc}
+\end{figure}
+
+\paragraph{Hội tụ và dao động.} Ở đường học SGD (Hình~\ref{fig:hog-lc-sgd}), mất mát hinge trên train giảm đều từ 0,694 (epoch 1) xuống 0,197 (epoch 40), kéo theo macro-F1 train tăng từ 0,728 lên 0,905. Mất mát trên val giảm mạnh về đáy 0,740 tại epoch 4 (macro-F1 val 0,635 tại ngưỡng 0), sau đó bật lên và dao động trong khoảng 0,753--1,008 cho tới epoch 40. Ở đường học RBF (Hình~\ref{fig:hog-lc-rbf}), tại cỡ mẫu nhỏ nhất ($N = 501$), mô hình suy biến về dự đoán lớp đa số tại ngưỡng 0 (macro-F1 val 0,461). Từ $N = 1.003$ đến $2.509$, cả loss train ($0{,}737 \to 0{,}604$) và loss val ($0{,}821 \to 0{,}702$) đều giảm mượt, còn macro-F1 val tại ngưỡng 0 ổn định ở mức 0,618--0,628 trước khi đạt 0,743 sau khi áp dụng ngưỡng chọn trên val (0,432).
+
+\paragraph{Chênh lệch train--val và đánh giá overfitting/underfitting.} Một phần khoảng cách giữa loss train và loss val bắt nguồn từ chênh lệch tỷ lệ lớp chứ không thuần túy do quá khớp: train\_all có 27,7\% ảnh Bị chặn trong khi val chỉ có 14,5\%, còn trọng số lớp được cố định theo train. Dù vậy, biến thể SGD vẫn quá khớp rõ rệt sau epoch 4 (macro-F1 train đạt 0,905 trong khi val dừng quanh 0,64). Với bản RBF đóng băng ở $C = 0{,}1$, macro-F1 trên train tại ngưỡng 0 ở mức vừa phải (0,741 trên train\_all, 0,786 trên train\_main) và 91,3\%--98,7\% điểm train là support vector. Như vậy, thay vì ghi nhớ cứng tập train như $C = 10$, bản đóng băng đánh đổi một phần độ khớp train để giữ biên mềm---cho thấy mức khớp train còn hạn chế (underfit nhẹ tại ngưỡng 0) nhưng vẫn giảm điểm khi chuyển từ val (0,743) sang 4 đường mới của test (0,618; Mục~\ref{sec:results}). Các biện pháp chống quá khớp đã áp dụng gồm điều chuẩn biên mạnh ($C = 0{,}1$), giới hạn số chiều ($128\times128$), chuẩn hóa đặc trưng chỉ trên train, dừng sớm theo loss val nhỏ nhất (SGD) và giới hạn 24 lượt tinh chỉnh.
+
+\subsection{Kết quả trên val, hai biến thể}
+
+Bảng~\ref{tab:hog-val} tổng hợp chỉ số validation của hai bản HOG + SVM đóng băng (\textbf{train\_all} và \textbf{train\_main}, cùng cấu hình RBF $128\times128$, HSV 16, $C = 0{,}1$) tại ngưỡng chọn trên val, kèm khoảng tin cậy 95\% bootstrap theo đường~\cite{efron1993bootstrap}. Để đối chiếu, baseline luôn đoán ``Còn lối đi'' đạt accuracy 0,855 và macro-F1 0,461 trên val. Hình~\ref{fig:hog-cm} hiển thị ma trận nhầm lẫn và Hình~\ref{fig:hog-pr} vẽ đường precision--recall trên val của bản \texttt{train\_all} đóng băng so với baseline lớp đa số.
+
+\begin{table}[H]\centering
+\caption{Kết quả trên validation của hai bản HOG + SVM đóng băng (RBF, $128\times128$, HSV 16, $C=0{,}1$) tại ngưỡng chọn trên val (đơn vị: 0--1 trừ ngưỡng; khoảng tin cậy 95\% bootstrap theo đường trong ngoặc vuông)}\label{tab:hog-val}
+\small
+\begin{tabular}{lcc}
+\toprule
+Chỉ số & train\_all (\texttt{frozen}) & train\_main (\texttt{frozen\_main}) \\
+\midrule
+Accuracy                 & 0,8760 [0,8462; 0,9184] & 0,8512 [0,8182; 0,8980] \\
+Precision lớp Bị chặn    & 0,5758 [0,5000; 0,6154] & 0,4884 [0,4167; 0,5294] \\
+Recall lớp Bị chặn       & 0,5429 [0,5000; 0,6250] & 0,6000 [0,5833; 0,6250] \\
+F1 lớp Bị chặn           & 0,5588 [0,5455; 0,5714] & 0,5385 [0,5000; 0,5625] \\
+Macro-F1                 & 0,7434 [0,7273; 0,7553] & 0,7249 [0,7126; 0,7290] \\
+PR-AUC (AP)              & 0,5378 [0,4926; 0,5824] & 0,5108 [0,4265; 0,6768] \\
+\midrule
+Ngưỡng quyết định        & 0,4323                  & 0,1321 \\
+Số support vector        & 2.290 / 2.509 (91,3\%)  & 1.099 / 1.114 (98,7\%) \\
+\bottomrule
+\end{tabular}
+\note{tập val gồm 242 ảnh, 35 ảnh Bị chặn, 3 đường. Bootstrap lấy mẫu lại nguyên đường 1.000 lần (seed 42). Số liệu khớp Bảng~\ref{tab:r2-val} ở Mục~\ref{sec:results}.}
+\end{table}
+
+\paragraph{Tác động của ảnh bơm trên validation.} Trên tập val, \textbf{train\_all} vượt \textbf{train\_main} $+0{,}0185$ macro-F1 (CI ghép cặp 95\% $[+0{,}0140;\, +0{,}0337]$) và $+0{,}0270$ PR-AUC, giúp giảm báo nhầm từ 22 xuống 14 ảnh (precision tăng $0{,}488 \to 0{,}576$) dù bỏ sót thêm 2 ảnh Bị chặn (recall giảm $0{,}600 \to 0{,}543$; phát hiện 19 so với 21 trên 35 ảnh). Tuy nhiên, như Mục~\ref{sec:results} đã trình bày, thứ hạng này đảo ngược trên tập test chính thức (\textbf{train\_main} đạt macro-F1 0,6562 so với \textbf{train\_all} 0,6175, $\Delta = -0{,}0387$): do không học được biểu diễn bất biến miền, HOG + SVM nhạy cảm hơn với sự khác biệt miền giữa ảnh bơm và ảnh đường phố tự nhiên so với ResNet-18 hay CLIP.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.44\linewidth}\centering
+\includegraphics[width=\linewidth]{hog_svm_cm_all.pdf}
+\caption{train\_all (ngưỡng 0,432)}
+\end{subfigure}\hfill
+\begin{subfigure}{0.44\linewidth}\centering
+\includegraphics[width=\linewidth]{hog_svm_cm_main.pdf}
+\caption{train\_main (ngưỡng 0,132)}
+\end{subfigure}
+\caption{Ma trận nhầm lẫn trên validation của HOG + SVM đóng băng (hàng: nhãn thật; ô: số ảnh và tỷ lệ theo hàng).}
+\label{fig:hog-cm}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.56\linewidth]{hog_svm_pr_val.pdf}
+\caption{Đường precision--recall trên validation của bản HOG + SVM đóng băng (\texttt{train\_all}, $\text{AP} = 0{,}538$) so với baseline lớp đa số ($\text{AP} = 0{,}145$).}
+\label{fig:hog-pr}
+\end{figure}
+
+\subsection{Kiểm tra lối tắt độ sáng}
+\label{sec:brightness}
+
+Như đã nêu ở báo cáo về dữ liệu và Mục~\ref{sec:errors}, ảnh Bị chặn tối hơn trung bình so với ảnh Còn lối đi, tạo rủi ro mô hình học lối tắt theo độ sáng thay vì nhận diện vật cản. Kiểm tra này được tiến hành ở hai tầng: đối chứng bằng baseline độ sáng trên val, và phân rã dự đoán test chính thức của cả ba họ mô hình theo các phân vị độ sáng.
+
+\paragraph{Kiểm tra trên validation (baseline chỉ dùng độ sáng).} Một mô hình hồi quy logistic (\texttt{class\_weight="balanced"}) chỉ dùng duy nhất độ sáng mức xám trung bình (0--255) của ảnh đạt \textbf{macro-F1 0,569} (CI 95\% $[0{,}540;\, 0{,}592]$) và \textbf{PR-AUC 0,206} ($[0{,}158;\, 0{,}353]$) trên val (giống hệt nhau ở train\_all và train\_main; recall 0,286, precision 0,256, phát hiện 10/35 ảnh Bị chặn và báo nhầm 29 ảnh). Bản HOG + SVM đóng băng (0,743 macro-F1, 0,538 PR-AUC) vượt baseline độ sáng $+0{,}174$ macro-F1 và $+0{,}332$ PR-AUC, chứng tỏ mô hình khai thác phần lớn thông tin ngoài độ sáng. Dẫu vậy, tương quan hạng Spearman giữa điểm số của HOG + SVM và độ sáng ảnh trên val vẫn mang dấu âm cả trên toàn tập ($\rho = -0{,}210$, $p = 0{,}001$) lẫn \emph{bên trong riêng lớp Còn lối đi} ($\rho_{y=0} = -0{,}186$, $p = 0{,}007$; độ sáng trung bình của FP là 91,4 so với 106,3 ở TN), trong khi bên trong lớp Bị chặn gần như bằng 0 ($\rho_{y=1} = -0{,}023$, $p = 0{,}896$). Thiên lệch dư nhẹ này phù hợp với việc nối kênh Value trong histogram HSV 16 bin mà không có tăng cường độ sáng.
+
+\paragraph{Kiểm tra trên tập test chính thức cho cả ba mô hình.} Trên 459 ảnh test (47 ảnh Bị chặn), ảnh Bị chặn tiếp tục tối hơn rõ rệt so với ảnh Còn lối đi (độ sáng trung bình 88,5 so với 109,4; chỉ dùng âm độ sáng đã cho ROC-AUC 0,684 và PR-AUC 0,226). Bảng~\ref{tab:brightness-test} chia tập test thành bốn nhóm phân vị độ sáng (Q1 tối nhất đến Q4 sáng nhất) từ dự đoán đã lưu của cả ba mô hình \texttt{train\_all} đóng băng (qua \f{error_analysis.py}), kèm tương quan Spearman giữa điểm số dự đoán và độ sáng.
+
+\begin{table}[H]\centering
+\caption{Kiểm tra lối tắt độ sáng trên tập test chính thức (\texttt{train\_all}, 459 ảnh, 47 Bị chặn): số lỗi và macro-F1 theo bốn phân vị độ sáng mức xám (0--255) và tương quan Spearman $\rho$ giữa điểm số với độ sáng}\label{tab:brightness-test}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcrrccccccccc@{}}
+\toprule
+ & & & & \multicolumn{3}{c}{HOG + SVM} & \multicolumn{3}{c}{ResNet-18} & \multicolumn{3}{c}{CLIP + MLP} \\
+\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}
+Phân vị & Khoảng & Ảnh & Chặn & FP & FN & F1 & FP & FN & F1 & FP & FN & F1 \\
+\midrule
+Q1 (tối nhất)  & 29--86   & 115 & 18 & 9 & 14 & 0,571 & 3 & 6  & 0,841 & 9 & 6  & 0,768 \\
+Q2             & 86--104  & 115 & 17 & 8 & 10 & 0,673 & 0 & 10 & 0,767 & 6 & 10 & 0,693 \\
+Q3             & 104--124 & 114 & 9  & 4 & 7  & 0,608 & 3 & 3  & 0,819 & 4 & 6  & 0,664 \\
+Q4 (sáng nhất) & 124--231 & 115 & 3  & 4 & 3  & 0,484 & 4 & 1  & 0,711 & 5 & 1  & 0,686 \\
+\midrule
+\multicolumn{4}{@{}l}{Spearman $\rho$ (toàn tập test)} & \multicolumn{3}{c}{$-0{,}197$ ($p{<}0{,}001$)} & \multicolumn{3}{c}{$-0{,}153$ ($p{=}0{,}001$)} & \multicolumn{3}{c}{$-0{,}274$ ($p{<}0{,}001$)} \\
+\multicolumn{4}{@{}l}{Spearman $\rho_{y=0}$ (Còn lối đi)} & \multicolumn{3}{c}{$-0{,}146$ ($p{=}0{,}003$)} & \multicolumn{3}{c}{$-0{,}070$ ($p{=}0{,}156$)} & \multicolumn{3}{c}{$-0{,}220$ ($p{<}0{,}001$)} \\
+\multicolumn{4}{@{}l}{Độ sáng trung bình: TN / FP} & \multicolumn{3}{c}{110,0 / 101,6} & \multicolumn{3}{c}{109,1 / 121,9} & \multicolumn{3}{c}{109,5 / 108,3} \\
+\bottomrule
+\end{tabular}
+\note{F1 là macro-F1 trong từng phân vị (đơn vị: 0--1). Ảnh Bị chặn tập trung ở Q1--Q2 (35/47 ảnh), nên Q4 chỉ có 3 ảnh Bị chặn. Ở biến thể \texttt{train\_main}, quy luật tương quan trong lớp vẫn giữ nguyên: ResNet-18 $\rho_{y=0}=-0{,}047$ ($p=0{,}341$), HOG + SVM $\rho_{y=0}=-0{,}160$ ($p=0{,}001$), CLIP + Logistic $\rho_{y=0}=-0{,}179$ ($p<0{,}001$).}
+\end{table}
+
+\paragraph{Nhận xét.} Cả ba mô hình đều vượt xa xếp hạng chỉ theo độ sáng trên test (PR-AUC 0,339--0,712 so với 0,226), nên không mô hình nào phụ thuộc thuần túy vào độ sáng. Tuy nhiên, xét tương quan trong riêng lớp Còn lối đi ($\rho_{y=0}$, khi nhãn thật được giữ cố định) phân tách rõ ba mô hình theo cách tiền xử lý:
+\begin{itemize}
+  \item \textbf{ResNet-18} (có tăng cường dao động độ sáng và tương phản $\pm30\%$) \emph{không có lối tắt độ sáng có ý nghĩa thống kê} trong lớp Còn lối đi ($\rho_{y=0} = -0{,}070$, $p = 0{,}156$; 10 ảnh báo nhầm thậm chí sáng hơn trung bình ảnh TN, 121,9 so với 109,1). Mô hình duy trì macro-F1 cao ở cả bốn phân vị (0,711--0,841) và phát hiện 2/3 ảnh Bị chặn sáng ở Q4.
+  \item \textbf{HOG + SVM} (không tăng cường, có kênh Value của HSV) vẫn giữ thiên lệch nhẹ có ý nghĩa thống kê về phía ảnh tối ($\rho_{y=0} = -0{,}146$, $p = 0{,}003$; độ sáng FP 101,6 so với TN 110,0). Lỗi báo nhầm tập trung ở Q1--Q2 (17 ảnh so với 8 ở Q3--Q4), và ở Q4 mô hình bỏ sót cả 3/3 ảnh Bị chặn sáng (macro-F1 0,484).
+  \item \textbf{CLIP + MLP} (embedding đóng băng, không tăng cường độ sáng) có tương quan âm mạnh nhất trong lớp Còn lối đi ($\rho_{y=0} = -0{,}220$, $p < 0{,}001$) và báo nhầm 9 ảnh ở Q1, nhưng biểu diễn ngữ nghĩa vẫn giúp phát hiện 2/3 ảnh Bị chặn ở Q4 (macro-F1 0,686).
+\end{itemize}
+Tóm lại, độ sáng chỉ tạo ra \emph{thiên lệch thứ cấp} ở hai mô hình không có tăng cường ảnh (HOG + SVM và CLIP), trong khi tăng cường dao động sáng/tương phản lúc fine-tune (ResNet-18) đã khử hiệu quả thiên lệch này.
+
+\subsection{Các ca sai}
+
+Trên tập validation, HOG + SVM đóng băng (\texttt{train\_all}, ngưỡng 0,432) dự đoán sai 30 trên 242 ảnh: 16 ảnh bỏ sót (FN, Bị chặn đoán nhầm Còn lối đi) và 14 ảnh báo nhầm (FP, Còn lối đi đoán nhầm Bị chặn). Hình~\ref{fig:hog-errors} trình bày bốn ca sai tiêu biểu---hai FN và hai FP---cho thấy rõ giới hạn cấu trúc của đặc trưng gradient và histogram màu thủ công.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{hog_svm_val_errors.jpg}
+\caption{Bốn ảnh validation đoán sai của HOG + SVM đóng băng (\texttt{train\_all}, ngưỡng 0,432), từ trái sang phải (a)--(d). (a) Nhãn thật: Bị chặn, dự đoán: Còn lối đi (điểm $-1{,}013$, độ sáng 117,2): giao lộ rộng, xe máy đậu và quầy hàng nằm lùi sâu sau khoảng mặt đường trơn lớn. (b) Nhãn thật: Bị chặn, dự đoán: Còn lối đi (điểm $+0{,}001$, độ sáng 86,0): xe đẩy nước và ghế nhựa rải rác chiếm vỉa hè lát gạch dưới tán cây. (c) Nhãn thật: Còn lối đi, dự đoán: Bị chặn (điểm $+1{,}122$, độ sáng 82,3): ba xe máy và dù che trước cửa hàng nhưng vẫn còn dải vỉa hè trống trong bóng râm. (d) Nhãn thật: Còn lối đi, dự đoán: Bị chặn (điểm $+0{,}889$, độ sáng 104,2): vỉa hè đi bộ rộng thoáng trước cửa xếp sắt đóng kín (chỉ có một khay túi nhỏ sát góc trái và một người ngồi sát tường bên phải). Ảnh: \cc.}
+\label{fig:hog-errors}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{(a) Vật cản nằm sâu sau mặt đường rộng (FN).} Do HOG tổng hợp gradient trên lưới không gian cố định $8\times8$ ở kích thước $128\times128$, vùng mặt đường nhựa rộng và phẳng chiếm trọn nửa dưới vector đặc trưng trong khi xe máy và quầy hàng chắn vỉa hè chỉ chiếm dải hẹp sát nhà. Cộng thêm ảnh sáng (117,2), điểm số tụt sâu về âm ($-1{,}013$).
+  \item \textbf{(b) Vật cản thấp, phân tán (FN).} Khác với dãy xe máy đậu san sát, xe đẩy nhỏ và các ghế nhựa thấp để lộ nhiều mảng gạch vỉa hè và tạo mật độ cạnh yếu, kém đồng đều hơn khi thu về $128\times128$; điểm số ($+0{,}001$) thấp hơn hẳn ngưỡng 0,432.
+  \item \textbf{(c) Xe đậu cạnh dải lối đi còn trống trong bóng râm (FP).} Ba xe máy đậu sát cửa hàng tạo mật độ cạnh dày đặc trong khi vùng vỉa hè khuất bóng có độ sáng thấp (82,3). Thiếu biểu diễn về tính liên tục không gian, HOG + SVM không phân biệt được xe đậu một phần vỉa hè rộng với xe chắn kín lối đi.
+  \item \textbf{(d) Cạnh nền kiến trúc dày đặc dù không có vật cản đáng kể (FP).} Ngoài một khay túi nhỏ bên trái và một người ngồi sát tường bên phải, phần vỉa hè đi bộ vẫn rộng và thông thoáng; tuy nhiên lớp cửa xếp sắt dạng mắt cáo đóng kín trước cửa hàng sinh ra mật độ gradient chéo và dọc tần số cao rất mạnh. Với bộ mô tả gradient thủ công, kết cấu nền đều đặn này gần giống nhiễu cạnh của vật cản dày đặc, đẩy điểm số lên tới $+0{,}889$.
+\end{itemize}
