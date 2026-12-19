@@ -9,7 +9,7 @@ Tám cấu hình được đánh giá trên cùng 242 ảnh validation của \te
 
 \begin{table}[htbp]
 \centering
-\caption[So sánh tám bản trên validation]{Macro-F1 và recall lớp Bị chặn (kèm CI 95\%) trên validation}
+\caption[So sánh tám bản trên validation]{Macro-F1 và recall lớp Bị chặn (kèm CI 95\%) trên validation (giá trị từ 0 đến 1)}
 \label{tab:r2-val}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -29,7 +29,7 @@ CLIP + Logistic & \texttt{main} & 0.7063 [0.6457, 0.7452] & 0.5143 [0.3750, 0.60
 \end{tabular}
 \end{table}
 
-\textbf{Mô hình chọn cho demo trước khi mở test là ResNet-18 \texttt{all}} (\texttt{runs/cnn/frozen/}). Bản này đạt macro-F1 cao nhất (0.8667) tại ngưỡng 0.7434766293, phát hiện đúng 25/35 ảnh Bị chặn và báo chặn nhầm 5/207 ảnh còn lại. Cả hai baseline dự đoán toàn bộ ảnh là Không bị chặn, nên bỏ sót 35/35 ảnh Bị chặn.
+\textbf{Mô hình chọn cho demo trước khi mở test là ResNet-18 \texttt{all}} (\texttt{runs/cnn/frozen/}). Bản này đạt macro-F1 cao nhất (0.8667) tại ngưỡng 0.7435, phát hiện đúng 25/35 ảnh Bị chặn và báo chặn nhầm 5/207 ảnh còn lại. Cả hai baseline dự đoán toàn bộ ảnh là Còn lối đi, nên bỏ sót 35/35 ảnh Bị chặn.
 
 Chênh lệch macro-F1 \texttt{all} trừ \texttt{main} là 0.0185 với HOG + SVM (CI ghép cặp [0.0140, 0.0337]), 0.0468 với ResNet-18 ([0.0000, 0.0870]) và 0.0771 với CLIP ([0.0097, 0.1501]). Recall của HOG + SVM giảm từ 0.6000 xuống 0.5429 khi dùng \texttt{all}. Hai bản CLIP đồng thời đổi loại head, nên mức chênh lệch gộp cả tác động của tập train và head. Chỉ ba đường được lấy mẫu lại. Nhiễu nhãn và sự khác biệt giữa ảnh làm giàu và tập chính giới hạn khả năng suy rộng (Mục~\ref{sec:limits}).
 
@@ -39,7 +39,7 @@ Lần chạy chính thức đánh giá 459 ảnh thuộc 4 đường, gồm 47 �
 
 \begin{table}[htbp]
 \centering
-\caption[Chỉ số test chính thức của tám bản]{Chỉ số test chính thức của tám bản đóng băng. Precision, recall và F1 lớp đều tính cho lớp Bị chặn.}
+\caption[Chỉ số test chính thức của tám bản]{Chỉ số test chính thức của tám bản đóng băng (giá trị từ 0 đến 1). Precision, recall và F1 lớp đều tính cho lớp Bị chặn.}
 \label{tab:r2-test}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -64,7 +64,7 @@ Macro-F1 cao nhất trên test là 0.8034 với ResNet-18 (\texttt{all}). Demo g
 
 \begin{table}[htbp]
 \centering
-\caption[Ma trận nhầm lẫn và recall lớp Bị chặn trên test]{Ma trận nhầm lẫn và CI recall lớp Bị chặn trên test. TN và FP là ảnh thật Không bị chặn, FN và TP là ảnh thật Bị chặn.}
+\caption[Ma trận nhầm lẫn và recall lớp Bị chặn trên test]{Ma trận nhầm lẫn (đơn vị: ảnh) và CI recall lớp Bị chặn (0--1) trên test. TN và FP là ảnh thật Còn lối đi, FN và TP là ảnh thật Bị chặn.}
 \label{tab:r2-test-cm}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -84,11 +84,11 @@ CLIP + Logistic & \texttt{main} & 356 & 56 & 27 & 20 & [0.2692, 0.6486] \\
 \end{tabular}
 \end{table}
 
-Ở cả tám cấu hình, tỷ lệ dự đoán sai trong lớp Bị chặn cao hơn trong lớp Không bị chặn (Bảng~\ref{tab:r2-test-cm}). Chẳng hạn, ResNet-18 \texttt{all} dự đoán sai 20/47 ảnh Bị chặn và 10/412 ảnh Không bị chặn.
+Ở cả tám cấu hình, tỷ lệ dự đoán sai trong lớp Bị chặn cao hơn trong lớp Còn lối đi (Bảng~\ref{tab:r2-test-cm}). Chẳng hạn, ResNet-18 \texttt{all} dự đoán sai 20/47 ảnh Bị chặn và 10/412 ảnh Còn lối đi.
 
 \begin{table}[htbp]
 \centering
-\caption[Chênh lệch macro-F1 trên test giữa hai tập train]{Chênh lệch macro-F1 test theo bootstrap ghép cặp theo đường (\texttt{all} trừ \texttt{main})}
+\caption[Chênh lệch macro-F1 trên test giữa hai tập train]{Chênh lệch macro-F1 test theo bootstrap ghép cặp theo đường (\texttt{all} trừ \texttt{main}; thang macro-F1 0--1)}
 \label{tab:r2-test-paired}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -131,6 +131,7 @@ ResNet-18 & 30.18 & 74.93 \\
 CLIP & 167.89 & 179.83 \\
 \bottomrule
 \end{tabular}
+\note{mỗi bản chỉ đo một lần. HOG + SVM trích đặc trưng bằng nhiều tiến trình song song. Lần gọi đầu (\texttt{all}) lâu hơn lần sau (\texttt{main}) khoảng 77 giây, chủ yếu do phải khởi động các tiến trình này, nên 4.12~ms gần với chi phí ổn định hơn. Hai bản ResNet-18 có cùng kiến trúc và kích thước ảnh vào, nên chênh lệch giữa chúng là dao động giữa các lần đo, không phải khác biệt giữa hai mô hình.}
 \end{table}
 
 
@@ -138,7 +139,7 @@ CLIP & 167.89 & 179.83 \\
 
 \begin{table}[htbp]
 \centering
-\caption[Macro-F1 trên train, validation và test]{Macro-F1 trong log huấn luyện và trong dự đoán validation, test đã đóng băng}
+\caption[Macro-F1 trên train, validation và test]{Macro-F1 trong log huấn luyện và trong dự đoán validation, test đã đóng băng (giá trị từ 0 đến 1; cỡ tập tính bằng ảnh)}
 \label{tab:r2-train}
 \small
 \setlength{\tabcolsep}{3.5pt}

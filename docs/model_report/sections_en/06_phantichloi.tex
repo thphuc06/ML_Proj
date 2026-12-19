@@ -89,7 +89,7 @@ The error counts by brightness quartile are given in Table~\ref{tab:brightness-t
 
 \subsection{By obstacle type}
 
-Table~\ref{tab:err-obstacle} counts missed blocked images by the obstacle tags chosen by the annotators. One image can carry several tags, and only the first three types have enough images to compare. Parked motorbikes, the most common cause of blocking, are missed in 41\% (CLIP + MLP) to 66\% (HOG + SVM) of the images. Goods and stalls are the type where hand-crafted features fall furthest behind: HOG + SVM misses 14 of 19, against 7 for each of the two deep models. ResNet-18 misses relatively more of the ``Other'' images (6 of 10), a mixed group that includes, for example, the rubbish cart of Figure~\ref{fig:err-examples}(d).
+Table~\ref{tab:err-obstacle} counts missed blocked images by the obstacle tags chosen by the annotators. One image can carry several tags, and only the first three types have enough images to compare. Parked motorbikes, the most common cause of blocking, are missed in 41\% (CLIP + MLP) to 66\% (HOG + SVM) of the images. Goods and stalls are the type where hand-crafted features fall furthest behind: HOG + SVM misses 14 of 19, against 7 for each of the two deep models. ResNet-18 misses relatively more of the ``Other'' images (6 of 10), a mixed group. The rubbish cart of Figure~\ref{fig:err-examples}(d) also belongs to it, but ResNet-18 finds that one.
 
 \begin{table}[htbp]\centering
 \caption[Missed blocked test images by obstacle type]{Missed blocked test images by obstacle type, \texttt{train\_all} models (unit: images)}\label{tab:err-obstacle}

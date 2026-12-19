@@ -204,7 +204,7 @@ Q4 (brightest) & 124--231 & 115 & 3  & 4 & 3  & 0.484 & 4 & 1  & 0.711 & 5 & 1  
   \item \textbf{HOG + SVM} (no augmentation, with HSV Value bins) retains a statistically significant mild bias towards darker scenes ($\rho_{y=0} = -0.146$, $p = 0.003$; FP brightness 101.6 vs.\ TN 110.0). Its false positives concentrate in Q1--Q2 (17 vs.\ 8 in Q3--Q4), and in Q4 it misses all 3 bright blocked images (macro-F1 0.484).
   \item \textbf{CLIP + MLP} (frozen embeddings, no brightness augmentation) exhibits the strongest negative correlation within Passable images ($\rho_{y=0} = -0.220$, $p < 0.001$) and raises 9 false positives in Q1, yet its semantic representation still catches 2 of 3 blocked images in Q4 (macro-F1 0.686).
 \end{itemize}
-In summary, brightness acts as a \emph{secondary bias} for the two unaugmented models (HOG + SVM and CLIP), whereas explicit photometric augmentation during fine-tuning (ResNet-18) effectively removes it.
+In summary, brightness acts as a \emph{secondary bias} for the two unaugmented models (HOG + SVM and CLIP), whereas ResNet-18, trained with brightness and contrast augmentation, shows no significant bias. This is consistent with an effect of the augmentation but does not prove it, because ResNet-18 also differs from the other two models in architecture and training.
 
 \subsection{Errors}
 

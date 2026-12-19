@@ -204,7 +204,7 @@ Q4 (sáng nhất) & 124--231 & 115 & 3  & 4 & 3  & 0,484 & 4 & 1  & 0,711 & 5 & 
   \item \textbf{HOG + SVM} (không tăng cường, có kênh Value của HSV) vẫn giữ thiên lệch nhẹ có ý nghĩa thống kê về phía ảnh tối ($\rho_{y=0} = -0{,}146$, $p = 0{,}003$; độ sáng FP 101,6 so với TN 110,0). Lỗi báo nhầm tập trung ở Q1--Q2 (17 ảnh so với 8 ở Q3--Q4), và ở Q4 mô hình bỏ sót cả 3/3 ảnh Bị chặn sáng (macro-F1 0,484).
   \item \textbf{CLIP + MLP} (embedding đóng băng, không tăng cường độ sáng) có tương quan âm mạnh nhất trong lớp Còn lối đi ($\rho_{y=0} = -0{,}220$, $p < 0{,}001$) và báo nhầm 9 ảnh ở Q1, nhưng biểu diễn ngữ nghĩa vẫn giúp phát hiện 2/3 ảnh Bị chặn ở Q4 (macro-F1 0,686).
 \end{itemize}
-Tóm lại, độ sáng chỉ tạo ra \emph{thiên lệch thứ cấp} ở hai mô hình không có tăng cường ảnh (HOG + SVM và CLIP), trong khi tăng cường dao động sáng/tương phản lúc fine-tune (ResNet-18) đã khử hiệu quả thiên lệch này.
+Tóm lại, độ sáng chỉ tạo ra \emph{thiên lệch thứ cấp} ở hai mô hình không có tăng cường ảnh (HOG + SVM và CLIP), trong khi ResNet-18, được huấn luyện với tăng cường độ sáng và tương phản, không có thiên lệch có ý nghĩa thống kê. Điều này phù hợp với tác dụng của tăng cường ảnh nhưng chưa chứng minh được, vì ResNet-18 còn khác hai mô hình kia về kiến trúc và cách huấn luyện.
 
 \subsection{Các ca sai}
 
