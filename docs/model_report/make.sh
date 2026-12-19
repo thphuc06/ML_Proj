@@ -4,7 +4,7 @@
 cd "$(dirname "$0")" || exit 1
 case "${1:-vi}" in
   vi) job=main; output=model_report.pdf ;;
-  en) job=main_en; output=model_report_en.pdf ;;
+  en) job=main_en; output=11-model-report.pdf ;;
   *) echo "Usage: sh make.sh [vi|en]"; exit 2 ;;
 esac
 build="build/$job"

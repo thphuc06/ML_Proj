@@ -8,7 +8,7 @@ Bài toán là phân loại nhị phân: với một ảnh chụp một phía v�
 
 ## Tiến độ theo mốc của đề cương
 
-Cập nhật 14/12/2026: **giai đoạn mô hình đã xong phần kỹ thuật và báo cáo.** Ba mô hình (HOG + SVM, ResNet-18, CLIP + head) và baseline đã đóng băng (tag `models-frozen`), test chạy một lần ngày 10/12. Mô hình chọn cho demo theo val là ResNet-18 (train_all): macro-F1 0,867 trên val, 0,803 trên test. Báo cáo mô hình song ngữ đã đủ các mục, bản nộp là [model_report_en.pdf](docs/model_report/model_report_en.pdf). Còn lại: nộp, gắn mô hình vào app (xem bảng giai đoạn mô hình bên dưới).
+Cập nhật 14/12/2026: **giai đoạn mô hình đã xong phần kỹ thuật và báo cáo.** Ba mô hình (HOG + SVM, ResNet-18, CLIP + head) và baseline đã đóng băng (tag `models-frozen`), test chạy một lần ngày 10/12. Mô hình chọn cho demo theo val là ResNet-18 (train_all): macro-F1 0,867 trên val, 0,803 trên test. Báo cáo mô hình song ngữ đã đủ các mục, bản nộp là [11-model-report.pdf](docs/model_report/11-model-report.pdf). Còn lại: nộp, gắn mô hình vào app (xem bảng giai đoạn mô hình bên dưới).
 
 Giai đoạn dữ liệu (11/11): **đợt gán nhãn 1 đã xong.** Đã có nhãn cuối cho 3.149 ảnh (bộ chính và pilot), trong đó 1.833 ảnh dùng được (202 ảnh "Bị chặn"). Tổng kết ở [docs/labeling_phase1.md](docs/labeling_phase1.md). Đợt bơm ảnh cho train đã gán xong (12/11): 577 ảnh "Bị chặn" trên 2.000 ảnh (sau kiểm tra chéo 14/11), train có 697 ảnh dương. EDA và báo cáo về dữ liệu đã xong (14/11): [docs/data_report/](docs/data_report/).
 
@@ -44,7 +44,7 @@ Giai đoạn dữ liệu (11/11): **đợt gán nhãn 1 đã xong.** Đã có nh
 | CLIP ViT-B/16 + head (R5) | Xong: CLIP + MLP val 0,784, test 0,724 |
 | Baseline, so sánh, test (R2) | Xong: test chạy một lần ngày 10/12 trên tag `models-frozen` ([runs/test/](runs/test/)) |
 | Phân tích lỗi, hạn chế (R1) | Xong (14/12): [runs/error_analysis/](runs/error_analysis/), mục 7–8 của báo cáo |
-| Báo cáo mô hình | Đủ các mục, bản tiếng Anh [model_report_en.pdf](docs/model_report/model_report_en.pdf) và tiếng Việt [model_report.pdf](docs/model_report/model_report.pdf); checklist trước khi nộp ở mục 5 của [model_plan.md](docs/model_plan.md) |
+| Báo cáo mô hình | Đủ các mục, bản tiếng Anh [11-model-report.pdf](docs/model_report/11-model-report.pdf) và tiếng Việt [model_report.pdf](docs/model_report/model_report.pdf); checklist trước khi nộp ở mục 5 của [model_plan.md](docs/model_plan.md) |
 | Còn lại | Đã rà số và chạy checklist (14/12). Còn: nộp trước 18/12; gắn ResNet-18 vào [app/](app/) và rà soát nội dung nhạy cảm trước demo |
 
 ## Cấu trúc thư mục
