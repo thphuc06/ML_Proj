@@ -44,14 +44,14 @@ Mạng giữ phần thân tích chập của ResNet-18 đã huấn luyện trư�
   \node[key, fill=cnntrain!15] at (11.8,-4.4) {};
   \node[anchor=west] at (12.2,-4.4) {huấn luyện trên ảnh vỉa hè};
 \end{tikzpicture}}
-\caption{ResNet-18 trong đồ án, kèm kích thước đầu ra của từng phần với ảnh vào $224\times224$. Ở cấu hình được chọn, tích chập đầu tiên và các tầng 1--2 giữ trọng số ImageNet; các tầng 3--4 và lớp đầu ra mới được huấn luyện. BN: chuẩn hóa theo lô; /2: bước nhảy 2.}
+\caption[Kiến trúc ResNet-18]{ResNet-18 trong đồ án, kèm kích thước đầu ra của từng phần với ảnh vào $224\times224$. Ở cấu hình được chọn, tích chập đầu tiên và các tầng 1--2 giữ trọng số ImageNet; các tầng 3--4 và lớp đầu ra mới được huấn luyện. BN: chuẩn hóa theo lô; /2: bước nhảy 2.}
 \label{fig:cnn-arch}
 \end{figure}
 
 \paragraph{Số tham số.} Bảng~\ref{tab:cnn-params} liệt kê số tham số của từng phần, đếm trực tiếp trên mô hình. Mạng có 11.177.025 tham số, hơn 99,99\% nằm ở phần thân đã huấn luyện trước; lớp đầu ra mới thêm 513 tham số. Ở cấu hình được chọn (mục~\ref{sec:cnn-tuning}), tích chập đầu tiên và các tầng 1--2 bị đóng băng, còn lại 10.493.953 tham số được huấn luyện. Các lớp chuẩn hóa theo lô còn lưu 9.600 giá trị trung bình và phương sai chạy cùng 20 bộ đếm; các giá trị này không được học bằng gradient và không được tính.
 
 \begin{table}[htbp]\centering
-\caption{Số tham số của ResNet-18 theo từng phần (đơn vị: tham số)}\label{tab:cnn-params}
+\caption[Số tham số của ResNet-18 theo từng phần]{Số tham số của ResNet-18 theo từng phần (đơn vị: tham số)}\label{tab:cnn-params}
 \begin{tabular}{lrrl}
 \toprule
 Phần & Đầu ra & Số tham số & Cấu hình chọn \\
@@ -89,7 +89,7 @@ Mỗi ảnh cắt $640\times640$ được thu nhỏ về $224\times224$ điểm 
 Các siêu tham số được tinh chỉnh bằng Random Search trên train\_all: lượt thử đầu tiên dùng cấu hình ban đầu, 11 lượt còn lại được bốc ngẫu nhiên với seed cố định từ lưới ở Bảng~\ref{tab:cnn-hparams}. Nhóm giới hạn ResNet-18 ở khoảng 10--15 lượt thử, vì val chỉ có 35 ảnh Bị chặn: thử quá nhiều cấu hình sẽ chọn trúng một cấu hình khớp với các ảnh này do may mắn. Mỗi lượt được chấm bằng macro-F1 trên val ở ngưỡng chọn trên val của chính lượt đó; Bảng~\ref{tab:cnn-trials} liệt kê đủ mười hai lượt.
 
 \begin{table}[htbp]\centering
-\caption{Siêu tham số của ResNet-18: các giá trị đã thử trong Random Search và giá trị được chọn}\label{tab:cnn-hparams}
+\caption[Siêu tham số của ResNet-18]{Siêu tham số của ResNet-18: các giá trị đã thử trong Random Search và giá trị được chọn}\label{tab:cnn-hparams}
 \begin{tabular}{lll}
 \toprule
 Siêu tham số & Giá trị đã thử & Giá trị chọn \\
@@ -106,7 +106,7 @@ Dropout trước lớp đầu ra & 0; 0,3 & 0 \\
 \end{table}
 
 \begin{table}[htbp]\centering
-\caption{Mười hai lượt tinh chỉnh trên train\_all: macro-F1 và PR-AUC trên val (giá trị từ 0 đến 1)}\label{tab:cnn-trials}
+\caption[Các lượt tinh chỉnh ResNet-18]{Mười hai lượt tinh chỉnh trên train\_all: macro-F1 và PR-AUC trên val (giá trị từ 0 đến 1)}\label{tab:cnn-trials}
 \small
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{rrlllllrrr}
@@ -150,7 +150,7 @@ Hình~\ref{fig:cnn-curves} cho thấy hàm mất mát, độ chính xác và mac
 \includegraphics[width=0.92\linewidth]{cnn_learning_curves_main.pdf}
 \caption{train\_main (dừng sớm sau epoch 9; epoch tốt nhất 4)}
 \end{subfigure}
-\caption{Learning curve của các mô hình ResNet-18 đã đóng băng: hàm mất mát, độ chính xác và macro-F1 trên train (nét đứt) và val (nét liền) theo epoch. Độ chính xác và macro-F1 ở ngưỡng 0,5.}
+\caption[Learning curve của ResNet-18]{Learning curve của các mô hình ResNet-18 đã đóng băng: hàm mất mát, độ chính xác và macro-F1 trên train (nét đứt) và val (nét liền) theo epoch. Độ chính xác và macro-F1 ở ngưỡng 0,5.}
 \label{fig:cnn-curves}
 \end{figure}
 
@@ -165,7 +165,7 @@ Hình~\ref{fig:cnn-curves} cho thấy hàm mất mát, độ chính xác và mac
 Bảng~\ref{tab:cnn-val} cho kết quả trên val của hai mô hình đã đóng băng ở ngưỡng chọn trên val, kèm khoảng tin cậy 95\% từ bootstrap theo đường, và Hình~\ref{fig:cnn-cm} cho ma trận nhầm lẫn. Để so sánh, luôn đoán ``Còn lối đi'' cho độ chính xác 0,855 và macro-F1 0,461 trên val.
 
 \begin{table}[htbp]\centering
-\caption{Kết quả của ResNet-18 trên val ở ngưỡng chọn trên val (giá trị từ 0 đến 1; khoảng tin cậy 95\% bootstrap theo đường trong ngoặc)}\label{tab:cnn-val}
+\caption[Kết quả của ResNet-18 trên validation]{Kết quả của ResNet-18 trên val ở ngưỡng chọn trên val (giá trị từ 0 đến 1; khoảng tin cậy 95\% bootstrap theo đường trong ngoặc)}\label{tab:cnn-val}
 \begin{tabular}{lcc}
 \toprule
 Chỉ số & train\_all & train\_main \\
@@ -194,7 +194,7 @@ Macro-F1, ba seed (TB $\pm$ ĐLC) & 0,842 $\pm$ 0,022 & 0,801 $\pm$ 0,017 \\
 \includegraphics[width=\linewidth]{cnn_confusion_main.pdf}
 \caption{train\_main}
 \end{subfigure}
-\caption{Ma trận nhầm lẫn của ResNet-18 trên val ở ngưỡng chọn trên val (hàng: nhãn thật; mỗi ô: số ảnh và tỉ lệ trong hàng).}
+\caption[Ma trận nhầm lẫn của ResNet-18 trên validation]{Ma trận nhầm lẫn của ResNet-18 trên val ở ngưỡng chọn trên val (hàng: nhãn thật; mỗi ô: số ảnh và tỉ lệ trong hàng).}
 \label{fig:cnn-cm}
 \end{figure}
 
@@ -207,7 +207,7 @@ Trên val, mô hình train\_all sai 15 ảnh: bỏ sót 10 ảnh Bị chặn và
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{cnn_val_errors.jpg}
-\caption{Ba ca sai của ResNet-18 (train\_all) trên val, (a)--(c) từ trái sang phải. (a) Bị chặn, xác suất dự đoán $1{,}8\cdot10^{-5}$: rào chắn công trình và bồn cây thu hẹp vỉa hè. (b) Bị chặn, xác suất 0,057: bàn ghế và dù của quán cà phê chiếm vỉa hè phía sau một xe máy đậu sát mép đường. (c) Còn lối đi, xác suất 0,999: một dãy xe máy đậu dày và hàng hóa bày bán, vẫn chừa lại một dải vỉa hè trống. Ảnh: \cc.}
+\caption[Ba ca sai của ResNet-18 trên validation]{Ba ca sai của ResNet-18 (train\_all) trên val, (a)--(c) từ trái sang phải. (a) Bị chặn, xác suất dự đoán $1{,}8\cdot10^{-5}$: rào chắn công trình và bồn cây thu hẹp vỉa hè. (b) Bị chặn, xác suất 0,057: bàn ghế và dù của quán cà phê chiếm vỉa hè phía sau một xe máy đậu sát mép đường. (c) Còn lối đi, xác suất 0,999: một dãy xe máy đậu dày và hàng hóa bày bán, vẫn chừa lại một dải vỉa hè trống. Ảnh: \cc.}
 \label{fig:cnn-errors}
 \end{figure}
 

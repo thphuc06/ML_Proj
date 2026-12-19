@@ -9,7 +9,7 @@ Tám cấu hình được đánh giá trên cùng 242 ảnh validation của \te
 
 \begin{table}[htbp]
 \centering
-\caption{Macro-F1 và recall lớp Bị chặn (kèm CI 95\%) trên validation}
+\caption[So sánh tám bản trên validation]{Macro-F1 và recall lớp Bị chặn (kèm CI 95\%) trên validation}
 \label{tab:r2-val}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -39,7 +39,7 @@ Lần chạy chính thức đánh giá 459 ảnh thuộc 4 đường, gồm 47 �
 
 \begin{table}[htbp]
 \centering
-\caption{Chỉ số test chính thức của tám bản đóng băng. Precision, recall và F1 lớp đều tính cho lớp Bị chặn.}
+\caption[Chỉ số test chính thức của tám bản]{Chỉ số test chính thức của tám bản đóng băng. Precision, recall và F1 lớp đều tính cho lớp Bị chặn.}
 \label{tab:r2-test}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -64,7 +64,7 @@ Macro-F1 cao nhất trên test là 0.8034 với ResNet-18 (\texttt{all}). Demo g
 
 \begin{table}[htbp]
 \centering
-\caption{Ma trận nhầm lẫn và CI recall lớp Bị chặn trên test. TN và FP là ảnh thật Không bị chặn, FN và TP là ảnh thật Bị chặn.}
+\caption[Ma trận nhầm lẫn và recall lớp Bị chặn trên test]{Ma trận nhầm lẫn và CI recall lớp Bị chặn trên test. TN và FP là ảnh thật Không bị chặn, FN và TP là ảnh thật Bị chặn.}
 \label{tab:r2-test-cm}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -88,7 +88,7 @@ CLIP + Logistic & \texttt{main} & 356 & 56 & 27 & 20 & [0.2692, 0.6486] \\
 
 \begin{table}[htbp]
 \centering
-\caption{Chênh lệch macro-F1 test theo bootstrap ghép cặp theo đường (\texttt{all} trừ \texttt{main})}
+\caption[Chênh lệch macro-F1 trên test giữa hai tập train]{Chênh lệch macro-F1 test theo bootstrap ghép cặp theo đường (\texttt{all} trừ \texttt{main})}
 \label{tab:r2-test-paired}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -109,7 +109,7 @@ CLIP & 0.1137 & [0.0490, 0.1858] \\
 \centering
 \includegraphics[width=.49\linewidth]{../../runs/test/figures/vi/pr_all.pdf}\hfill
 \includegraphics[width=.49\linewidth]{../../runs/test/figures/vi/pr_main.pdf}
-\caption{Đường precision--recall trên test của \texttt{all} (trái) và \texttt{main} (phải).}
+\caption[Đường precision--recall trên test]{Đường precision--recall trên test của \texttt{all} (trái) và \texttt{main} (phải).}
 \label{fig:r2-test-pr}
 \end{figure}
 
@@ -138,7 +138,7 @@ CLIP & 167.89 & 179.83 \\
 
 \begin{table}[htbp]
 \centering
-\caption{Macro-F1 trong log huấn luyện và trong dự đoán validation, test đã đóng băng}
+\caption[Macro-F1 trên train, validation và test]{Macro-F1 trong log huấn luyện và trong dự đoán validation, test đã đóng băng}
 \label{tab:r2-train}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -159,4 +159,10 @@ CLIP + Logistic & \texttt{main} & 1 & 0.6647 & 0.7063 & 0.7063 & 0.6104 \\
 
 Các dòng log là cỡ tập RBF lớn nhất và epoch được chọn của ResNet-18 và CLIP. Ngưỡng trong log HOG + SVM là 0 và của ResNet-18 là 0.5. Các cột có dấu sao dùng ngưỡng lưu theo Bảng~\ref{tab:r2-val}. Baseline lớp đa số không có log huấn luyện.
 
-ResNet-18 có chênh lệch train--val lớn nhất trong log, dù đã dùng dừng sớm. Thay đổi từ validation sang test ở ngưỡng đóng băng phù hợp với mức khái quát hóa yếu hơn trên các đường giữ riêng. Log HOG + SVM cho thấy mức khớp trên train còn hạn chế tại ngưỡng trong log. Hai head CLIP có chênh lệch train--val nhỏ hoặc đảo chiều. Kết quả trên tập giữ riêng cũng phụ thuộc vào các đường và ảnh Bị chặn trong từng tập.
+\paragraph{Overfitting và underfitting.} So sánh cột log train với cột test cho các kết luận sau:
+\begin{itemize}
+  \item \textbf{ResNet-18 bị overfitting.} Macro-F1 trên train là 1.000 (\texttt{all}) và 0.981 (\texttt{main}), còn trên test là 0.803 và 0.734. Trọng số huấn luyện trước, đóng băng các tầng đầu, weight decay, tăng cường dữ liệu và dừng sớm chỉ hạn chế chứ không xóa được khoảng cách. Bản \texttt{all} vẫn có kết quả test tốt nhất.
+  \item \textbf{HOG + SVM bị underfitting.} Macro-F1 thấp ngay trên train (0.741 và 0.786) và giảm còn 0.618 và 0.656 trên test. Điều chuẩn mạnh ($C=0.1$) tránh được việc học thuộc tập train, còn đặc trưng thủ công giới hạn khả năng khớp.
+  \item \textbf{CLIP + MLP (\texttt{all}) bị overfitting nhẹ}, với 0.823 trên train và 0.724 trên test; encoder đóng băng, dropout và dừng sớm giữ khoảng cách nhỏ. \textbf{CLIP + Logistic (\texttt{main}) bị underfitting}, với 0.665 và 0.610.
+\end{itemize}
+Các khoảng cách này chỉ là gần đúng: với HOG + SVM và ResNet-18, log train và cột test dùng ngưỡng khác nhau, và tỷ lệ ảnh Bị chặn trong \texttt{all} (27.7\%) cao hơn trong test (10.2\%).

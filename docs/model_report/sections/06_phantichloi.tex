@@ -23,7 +23,7 @@ Mục này dùng dự đoán trên test của các mô hình đã đóng băng, 
 Bảng~\ref{tab:err-count} đếm ảnh test theo số mô hình cùng sai. Trong 459 ảnh, 370 ảnh được cả ba mô hình \texttt{train\_all} phân loại đúng. Lỗi chung gần như toàn là ảnh Bị chặn: 12 trong 47 ảnh Bị chặn bị cả ba mô hình bỏ sót và chỉ 7 ảnh được cả ba tìm ra, trong khi chỉ một ảnh Còn lối đi bị cả ba báo nhầm. Báo nhầm chủ yếu là lỗi riêng: trong 49 ảnh Còn lối đi bị ít nhất một mô hình báo nhầm, 40 ảnh chỉ bị một mô hình báo nhầm.
 
 \begin{table}[htbp]\centering
-\caption{Ảnh test theo số mô hình cùng sai (đơn vị: ảnh; 459 ảnh, 47 ảnh Bị chặn)}\label{tab:err-count}
+\caption[Ảnh test theo số mô hình cùng sai]{Ảnh test theo số mô hình cùng sai (đơn vị: ảnh; 459 ảnh, 47 ảnh Bị chặn)}\label{tab:err-count}
 \small
 \begin{tabular}{crrrrrr}
 \toprule
@@ -43,7 +43,7 @@ Số mô hình sai & Ảnh & Bị chặn & Còn lối đi & Ảnh & Bị chặn 
 Bảng~\ref{tab:err-single} liệt kê các ảnh chỉ một mô hình sai. ResNet-18 gần như không có lỗi riêng: 25 trong 30 lỗi test của mô hình này trùng với ít nhất một mô hình khác, nên lỗi còn lại phần lớn là ca khó. HOG + SVM có nhiều lỗi riêng nhất (29 ảnh, trong đó 10 ảnh Bị chặn mà hai mô hình kia đều tìm ra), còn CLIP + MLP chủ yếu thêm báo nhầm (17 trên 21). Với các mô hình \texttt{train\_main}, số ảnh chỉ một mô hình sai tăng từ 55 lên 96, phần lớn do CLIP + Logistic báo nhầm riêng 44 ảnh; điều này khớp với precision thấp của nó trên test (0,26, Bảng~\ref{tab:r2-test}).
 
 \begin{table}[htbp]\centering
-\caption{Ảnh test chỉ một mô hình sai (đơn vị: ảnh)}\label{tab:err-single}
+\caption[Ảnh test chỉ một mô hình sai]{Ảnh test chỉ một mô hình sai (đơn vị: ảnh)}\label{tab:err-single}
 \small
 \begin{tabular}{lrrrrrr}
 \toprule
@@ -64,7 +64,7 @@ CLIP      & 21 & 17 & 4  & 51 & 44 & 7 \\
 Bảng~\ref{tab:err-street} tách lỗi theo đường. Tỷ lệ ảnh Bị chặn của bốn đường rất khác nhau, từ 4,9\% ở Lý Thường Kiệt tới 25,5\% ở Trần Phú, nên mỗi đường thử thách một kiểu lỗi khác. Trần Phú chứa một phần tư số ảnh Bị chặn của test trong chỉ 47 ảnh, và là nơi các mô hình bỏ sót nhiều nhất: HOG + SVM bỏ sót 11 trên 12 ảnh Bị chặn của đường này, CLIP + MLP 8 và ResNet-18 6; 5 trong 12 ảnh Bị chặn bị cả ba mô hình bỏ sót nằm ở đường này. Hai Bà Trưng gây ra phần lớn báo nhầm của CLIP + MLP (18 trên 24). Lý Thường Kiệt, đường lớn nhất và ít ảnh Bị chặn, có ít báo nhầm với mọi mô hình. Vì bốn đường có kiểu lỗi khác nhau như vậy, khoảng tin cậy bootstrap theo đường ở mục~\ref{sec:results} rộng, và thêm một đường test thứ năm có thể đổi thứ hạng giữa các mô hình gần nhau.
 
 \begin{table}[htbp]\centering
-\caption{Lỗi trên test theo đường, mô hình \texttt{train\_all} (đơn vị: ảnh)}\label{tab:err-street}
+\caption[Lỗi trên test theo đường]{Lỗi trên test theo đường, mô hình \texttt{train\_all} (đơn vị: ảnh)}\label{tab:err-street}
 \small
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{lrrrrrrrr}
@@ -92,7 +92,7 @@ Số lỗi theo phân vị độ sáng nằm ở Bảng~\ref{tab:brightness-test
 Bảng~\ref{tab:err-obstacle} đếm ảnh Bị chặn bị bỏ sót theo thẻ vật cản người gán đã chọn. Một ảnh có thể mang nhiều thẻ, và chỉ ba loại đầu có đủ ảnh để so sánh. Xe máy đậu, nguyên nhân bị chặn phổ biến nhất, bị bỏ sót ở 41\% (CLIP + MLP) đến 66\% (HOG + SVM) số ảnh. Hàng hóa và quầy hàng là loại mà đặc trưng thủ công thua xa nhất: HOG + SVM bỏ sót 14 trên 19, so với 7 ở mỗi mô hình học sâu. ResNet-18 bỏ sót tương đối nhiều ở nhóm ``Khác'' (6 trên 10), một nhóm lẫn lộn, ví dụ xe rác ở Hình~\ref{fig:err-examples}(d).
 
 \begin{table}[htbp]\centering
-\caption{Ảnh Bị chặn bị bỏ sót trên test theo loại vật cản, mô hình \texttt{train\_all} (đơn vị: ảnh)}\label{tab:err-obstacle}
+\caption[Ảnh Bị chặn bị bỏ sót theo loại vật cản]{Ảnh Bị chặn bị bỏ sót trên test theo loại vật cản, mô hình \texttt{train\_all} (đơn vị: ảnh)}\label{tab:err-obstacle}
 \small
 \begin{tabular}{lrrrr}
 \toprule
@@ -114,7 +114,7 @@ Rào chắn / công trình & 1  & 1  & 1  & 1 \\
 Mỗi ảnh test có hai người gán; 66 trên 459 ảnh bị gán khác nhau và được phân xử (32 cặp là Còn lối đi với Không đủ thông tin, 25 cặp là Còn lối đi với Bị chặn, 9 cặp là Bị chặn với Không đủ thông tin). Bảng~\ref{tab:err-agree} so lỗi trên các ảnh này với 393 ảnh hai người gán đồng ý. Trên ảnh Còn lối đi, báo nhầm thường gặp hơn khi hai người gán không đồng ý: 10\% so với 5,5\% ở HOG + SVM, 8\% so với 1,7\% ở ResNet-18 và 10\% so với 5,2\% ở CLIP + MLP. Trên ảnh Bị chặn, tỷ lệ bỏ sót của HOG + SVM và ResNet-18 gần như không đổi, còn CLIP + MLP bỏ sót nhiều hơn ở ảnh phải phân xử (10 trên 16 so với 13 trên 31). Như vậy một phần lỗi rơi vào ảnh mà chính nhãn đã không chắc chắn, phù hợp với mức đồng thuận giữa người gán khoảng $\kappa = 0{,}6$ (mục~\ref{sec:limits}). Tuy vậy bất đồng nhãn không giải thích phần lớn lỗi: 31 trong 47 ảnh Bị chặn và 7 trong 12 ảnh Bị chặn bị cả ba mô hình bỏ sót có nhãn đồng thuận.
 
 \begin{table}[htbp]\centering
-\caption{Lỗi trên test theo mức đồng thuận của người gán, mô hình \texttt{train\_all} (đơn vị: ảnh)}\label{tab:err-agree}
+\caption[Lỗi trên test theo mức đồng thuận của người gán]{Lỗi trên test theo mức đồng thuận của người gán, mô hình \texttt{train\_all} (đơn vị: ảnh)}\label{tab:err-agree}
 \small
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{lrrrrrrrr}
@@ -137,7 +137,7 @@ Hình~\ref{fig:err-examples} trình bày sáu ca sai trên test, chọn từ cá
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{errors_test_examples.jpg}
-\caption{Sáu ca sai trên test của các mô hình \texttt{train\_all}, (a)--(c) hàng trên và (d)--(f) hàng dưới, từ trái sang phải. (a)--(d) là ảnh Bị chặn, (e)--(f) là ảnh Còn lối đi. Điểm số: HOG + SVM / ResNet-18 / CLIP + MLP. (a) \texttt{b459fc8e}, cả ba bỏ sót ($-1{,}16$ / 0,27 / 0,14). (b) \texttt{20d052bf}, cả ba bỏ sót ($-0{,}20$ / 0,00 / 0,36). (c) \texttt{64d836cb}, cả ba bỏ sót (0,42 / 0,00 / 0,23). (d) \texttt{b476f215}, HOG + SVM và CLIP + MLP bỏ sót ($-0{,}05$ / 0,97 / 0,56). (e) \texttt{75df3fa0}, HOG + SVM và ResNet-18 báo nhầm (0,86 / 0,96 / 0,63). (f) \texttt{2e7f1216}, cả ba báo nhầm (0,71 / 0,99 / 0,90). Ảnh: \cc.}
+\caption[Sáu ca sai tiêu biểu trên test]{Sáu ca sai trên test của các mô hình \texttt{train\_all}, (a)--(c) hàng trên và (d)--(f) hàng dưới, từ trái sang phải. (a)--(d) là ảnh Bị chặn, (e)--(f) là ảnh Còn lối đi. Điểm số: HOG + SVM / ResNet-18 / CLIP + MLP. (a) \texttt{b459fc8e}, cả ba bỏ sót ($-1{,}16$ / 0,27 / 0,14). (b) \texttt{20d052bf}, cả ba bỏ sót ($-0{,}20$ / 0,00 / 0,36). (c) \texttt{64d836cb}, cả ba bỏ sót (0,42 / 0,00 / 0,23). (d) \texttt{b476f215}, HOG + SVM và CLIP + MLP bỏ sót ($-0{,}05$ / 0,97 / 0,56). (e) \texttt{75df3fa0}, HOG + SVM và ResNet-18 báo nhầm (0,86 / 0,96 / 0,63). (f) \texttt{2e7f1216}, cả ba báo nhầm (0,71 / 0,99 / 0,90). Ảnh: \cc.}
 \label{fig:err-examples}
 \end{figure}
 

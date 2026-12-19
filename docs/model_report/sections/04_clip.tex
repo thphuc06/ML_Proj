@@ -35,7 +35,7 @@ Ba họ mô hình của đồ án trả lời ba câu hỏi khác nhau: HOG + SV
   \draw[arrow] (z.east) -- (l.west); \draw[arrow] (z.east) -- (m.west);
   \draw[arrow] (l.east) -- (y.west); \draw[arrow] (m.east) -- (y.west);
 \end{tikzpicture}}
-\caption{Kiến trúc CLIP + đầu phân loại. Khối nét đứt giữ nguyên trọng số; các khối màu xanh được huấn luyện. Mỗi lượt chạy huấn luyện một trong hai đầu phân loại.}
+\caption[Kiến trúc CLIP + đầu phân loại]{Kiến trúc CLIP + đầu phân loại. Khối nét đứt giữ nguyên trọng số; các khối màu xanh được huấn luyện. Mỗi lượt chạy huấn luyện một trong hai đầu phân loại.}
 \label{fig:clip-arch}
 \end{figure}
 
@@ -54,7 +54,7 @@ Hình~\ref{fig:clip-arch} trình bày luồng xử lý. Bộ mã hóa ảnh ViT-
 Tìm kiếm ngẫu nhiên dùng seed 42 và chạy 24 cấu hình, sáu cho mỗi tổ hợp đầu phân loại và biến thể dữ liệu. Cấu hình mặc định là lượt đầu, sau đó lấy mẫu không lặp từ không gian gồm learning rate $\{0{,}001;\,0{,}003;\,0{,}01;\,0{,}03\}$ và weight decay $\{0;\,10^{-4};\,10^{-3};\,10^{-2}\}$. MLP thử thêm kích thước ẩn $\{64;\,128;\,256\}$ và dropout $\{0;\,0{,}2;\,0{,}4\}$. Với mỗi biến thể, lấy ứng viên macro-F1 cao nhất của mỗi đầu và so bằng bootstrap ghép cặp theo tuyến đường trên 242 ảnh validation. Bảng~\ref{tab:clip-hparams} tóm tắt không gian tìm kiếm và giá trị được chọn.
 
 \begin{table}[htbp]\centering
-\caption{Siêu tham số của CLIP + đầu phân loại: các giá trị đã thử trong Random Search và giá trị được chọn cho hai bản đóng băng}\label{tab:clip-hparams}
+\caption[Siêu tham số của CLIP + đầu phân loại]{Siêu tham số của CLIP + đầu phân loại: các giá trị đã thử trong Random Search và giá trị được chọn cho hai bản đóng băng}\label{tab:clip-hparams}
 \small
 \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}Xlcc}
 \toprule
@@ -89,7 +89,7 @@ Kết quả so sánh dẫn tới hai lựa chọn khác nhau cho hai biến th�
 \includegraphics[width=\linewidth]{clip_learning_curves_main.pdf}
 \caption{CLIP + Logistic, train\_main}
 \end{subfigure}
-\caption{Loss có trọng số, accuracy và macro-F1 theo epoch. Đường đứt là train, đường liền là validation.}
+\caption[Learning curve của CLIP + đầu phân loại]{Loss có trọng số, accuracy và macro-F1 theo epoch. Đường đứt là train, đường liền là validation.}
 \label{fig:clip-curves}
 \end{figure}
 
@@ -102,7 +102,7 @@ Biến thể train\_main cho diễn biến ngược lại. Macro-F1 validation c
 \subsection{Kết quả validation}
 
 \begin{table}[htbp]\centering
-\caption{Kết quả hai bản đóng băng trên 242 ảnh validation, gồm 35 ảnh bị chặn ở ba tuyến đường. Khoảng tin cậy macro-F1 lấy mẫu theo tuyến đường.}
+\caption[Kết quả của CLIP + đầu phân loại trên validation]{Kết quả hai bản đóng băng trên 242 ảnh validation, gồm 35 ảnh bị chặn ở ba tuyến đường. Khoảng tin cậy macro-F1 lấy mẫu theo tuyến đường.}
 \label{tab:clip-val}
 \begin{tabular}{lcc}
 \toprule
@@ -129,7 +129,7 @@ Ngưỡng & 0,701 & 0,516 \\
 \includegraphics[width=\linewidth]{clip_confusion_main.pdf}
 \caption{train\_main}
 \end{subfigure}
-\caption{Ma trận nhầm lẫn ở ngưỡng đã chọn. Tỷ lệ phần trăm tính theo từng hàng nhãn thật.}
+\caption[Ma trận nhầm lẫn của CLIP + đầu phân loại trên validation]{Ma trận nhầm lẫn ở ngưỡng đã chọn. Tỷ lệ phần trăm tính theo từng hàng nhãn thật.}
 \label{fig:clip-confusion}
 \end{figure}
 
@@ -140,7 +140,7 @@ Bản train\_all tìm được 21/35 ảnh bị chặn và báo nhầm 11/207 �
 Bảng~\ref{tab:clip-errors} trình bày bốn ca train\_all đoán sai kèm giả thuyết từ quan sát ảnh. Nhãn 1 là Bị chặn, nhãn 0 là Còn lối đi.
 
 \begin{table}[htbp]\centering
-\caption{Bốn ca sai trên validation của train\_all tại ngưỡng 0,701.}
+\caption[Bốn ca sai của CLIP + MLP trên validation]{Bốn ca sai trên validation của train\_all tại ngưỡng 0,701.}
 \label{tab:clip-errors}
 \begin{tabularx}{\linewidth}{lrrrX}
 \toprule

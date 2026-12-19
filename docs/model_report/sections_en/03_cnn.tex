@@ -44,14 +44,14 @@ The network keeps the ImageNet-pretrained convolutional body of ResNet-18 and re
   \node[key, fill=cnntrain!15] at (10.6,-4.4) {};
   \node[anchor=west] at (11.0,-4.4) {trained on the sidewalk images};
 \end{tikzpicture}}
-\caption{ResNet-18 as used in this project, with the output shape of each part for a $224\times224$ input. In the chosen setting the first convolution and stages 1--2 keep their ImageNet weights; stages 3--4 and the new output layer are trained. BN: batch normalisation; /2: stride 2.}
+\caption[Architecture of ResNet-18]{ResNet-18 as used in this project, with the output shape of each part for a $224\times224$ input. In the chosen setting the first convolution and stages 1--2 keep their ImageNet weights; stages 3--4 and the new output layer are trained. BN: batch normalisation; /2: stride 2.}
 \label{fig:cnn-arch}
 \end{figure}
 
 \paragraph{Number of parameters.} Table~\ref{tab:cnn-params} lists the parameters of each part, counted on the model itself. The network has 11,177,025 parameters, more than 99.99\% of them in the pretrained body; the new output layer adds 513. In the chosen setting (Section~\ref{sec:cnn-tuning}) the first convolution and stages 1--2 are frozen, which leaves 10,493,953 trained parameters. The batch-normalisation layers also store 9,600 running means and variances and 20 counters; these are not trained by gradient descent and are not counted.
 
 \begin{table}[htbp]\centering
-\caption{Parameters of ResNet-18 by part (unit: parameters)}\label{tab:cnn-params}
+\caption[Parameters of ResNet-18 by part]{Parameters of ResNet-18 by part (unit: parameters)}\label{tab:cnn-params}
 \begin{tabular}{lrrl}
 \toprule
 Part & Output shape & Parameters & Chosen setting \\
@@ -89,7 +89,7 @@ Each $640\times640$ crop is resized to $224\times224$ pixels (antialiased), scal
 The settings were tuned by random search on train\_all: the first trial used the initial configuration and 11 more were drawn at random, with a fixed seed, from the grid in Table~\ref{tab:cnn-hparams}. The team limits ResNet-18 to about 10--15 trials because the validation split has only 35 blocked images, so trying many settings would select one that fits these images by chance. Every trial was scored by validation macro-F1 at its own validation threshold; Table~\ref{tab:cnn-trials} lists all twelve.
 
 \begin{table}[htbp]\centering
-\caption{ResNet-18 hyperparameters: values tried in the random search and values chosen}\label{tab:cnn-hparams}
+\caption[Hyperparameters of ResNet-18]{ResNet-18 hyperparameters: values tried in the random search and values chosen}\label{tab:cnn-hparams}
 \begin{tabular}{lll}
 \toprule
 Hyperparameter & Values tried & Chosen \\
@@ -106,7 +106,7 @@ Dropout before the output layer & 0, 0.3 & 0 \\
 \end{table}
 
 \begin{table}[htbp]\centering
-\caption{The twelve tuning trials on train\_all: validation macro-F1 and PR-AUC (values between 0 and 1)}\label{tab:cnn-trials}
+\caption[Tuning trials of ResNet-18]{The twelve tuning trials on train\_all: validation macro-F1 and PR-AUC (values between 0 and 1)}\label{tab:cnn-trials}
 \small
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{rrlllllrrr}
@@ -150,7 +150,7 @@ Figure~\ref{fig:cnn-curves} shows the loss, accuracy and macro-F1 of the two fro
 \includegraphics[width=0.92\linewidth]{cnn_learning_curves_main.pdf}
 \caption{train\_main (early stopping after epoch 9; best epoch 4)}
 \end{subfigure}
-\caption{Learning curves of the frozen ResNet-18 models: loss, accuracy and macro-F1 on the training (dashed) and validation (solid) splits per epoch. Accuracy and macro-F1 at threshold 0.5.}
+\caption[Learning curves of ResNet-18]{Learning curves of the frozen ResNet-18 models: loss, accuracy and macro-F1 on the training (dashed) and validation (solid) splits per epoch. Accuracy and macro-F1 at threshold 0.5.}
 \label{fig:cnn-curves}
 \end{figure}
 
@@ -165,7 +165,7 @@ Figure~\ref{fig:cnn-curves} shows the loss, accuracy and macro-F1 of the two fro
 Table~\ref{tab:cnn-val} gives the validation results of the two frozen models at their validation thresholds, with 95\% intervals from the street-level bootstrap, and Figure~\ref{fig:cnn-cm} their confusion matrices. For reference, always predicting ``Passable'' gives an accuracy of 0.855 on validation and a macro-F1 of 0.461.
 
 \begin{table}[htbp]\centering
-\caption{Validation results of ResNet-18 at the threshold chosen on validation data (values between 0 and 1; 95\% street-bootstrap intervals in brackets)}\label{tab:cnn-val}
+\caption[Validation results of ResNet-18]{Validation results of ResNet-18 at the threshold chosen on validation data (values between 0 and 1; 95\% street-bootstrap intervals in brackets)}\label{tab:cnn-val}
 \begin{tabular}{lcc}
 \toprule
 Metric & train\_all & train\_main \\
@@ -194,7 +194,7 @@ Macro-F1, three seeds (mean $\pm$ SD) & $0.842 \pm 0.022$ & $0.801 \pm 0.017$ \\
 \includegraphics[width=\linewidth]{cnn_confusion_main.pdf}
 \caption{train\_main}
 \end{subfigure}
-\caption{Confusion matrices of ResNet-18 on the validation split at the validation thresholds (rows: true label; cells: number of images and share of the row).}
+\caption[Validation confusion matrices of ResNet-18]{Confusion matrices of ResNet-18 on the validation split at the validation thresholds (rows: true label; cells: number of images and share of the row).}
 \label{fig:cnn-cm}
 \end{figure}
 
@@ -207,7 +207,7 @@ On validation data the train\_all model makes 15 errors: 10 missed blocked image
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{cnn_val_errors.jpg}
-\caption{Three validation errors of ResNet-18 (train\_all), (a)--(c) from left to right. (a) Blocked, predicted probability $1.8\cdot10^{-5}$: a construction hoarding and a tree pit narrow the sidewalk. (b) Blocked, probability 0.057: café tables, chairs and umbrellas occupy the sidewalk behind a motorbike parked at the kerb. (c) Passable, probability 0.999: a dense row of parked motorbikes and goods on display, with a paved strip left free. Images: \cc.}
+\caption[Three validation errors of ResNet-18]{Three validation errors of ResNet-18 (train\_all), (a)--(c) from left to right. (a) Blocked, predicted probability $1.8\cdot10^{-5}$: a construction hoarding and a tree pit narrow the sidewalk. (b) Blocked, probability 0.057: café tables, chairs and umbrellas occupy the sidewalk behind a motorbike parked at the kerb. (c) Passable, probability 0.999: a dense row of parked motorbikes and goods on display, with a paved strip left free. Images: \cc.}
 \label{fig:cnn-errors}
 \end{figure}
 

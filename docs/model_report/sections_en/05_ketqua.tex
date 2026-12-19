@@ -9,7 +9,7 @@ All eight configurations were evaluated on the same 242 validation crops from \t
 
 \begin{table}[htbp]
 \centering
-\caption{Validation macro-F1 and blocked-class recall with 95\% confidence intervals}
+\caption[Validation comparison of the eight variants]{Validation macro-F1 and blocked-class recall with 95\% confidence intervals}
 \label{tab:r2-val}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -39,7 +39,7 @@ The single official run evaluated 459 crops across 4 streets, including 47 block
 
 \begin{table}[htbp]
 \centering
-\caption{Official test metrics for the eight frozen variants. Precision, recall and class F1 refer to Blocked.}
+\caption[Official test metrics of the eight variants]{Official test metrics for the eight frozen variants. Precision, recall and class F1 refer to Blocked.}
 \label{tab:r2-test}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -64,7 +64,7 @@ The highest test macro-F1 is 0.8034 for ResNet-18 (\texttt{all}). The demo remai
 
 \begin{table}[htbp]
 \centering
-\caption{Test confusion matrices and blocked-class recall intervals. TN and FP are true unblocked, FN and TP are true blocked.}
+\caption[Test confusion matrices and blocked-class recall]{Test confusion matrices and blocked-class recall intervals. TN and FP are true unblocked, FN and TP are true blocked.}
 \label{tab:r2-test-cm}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -88,7 +88,7 @@ In all eight configurations, the within-class misclassification rate was higher 
 
 \begin{table}[htbp]
 \centering
-\caption{Paired street-bootstrap difference in test macro-F1 (\texttt{all} minus \texttt{main})}
+\caption[Test macro-F1 difference between the two training sets]{Paired street-bootstrap difference in test macro-F1 (\texttt{all} minus \texttt{main})}
 \label{tab:r2-test-paired}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -109,7 +109,7 @@ CLIP & 0.1137 & [0.0490, 0.1858] \\
 \centering
 \includegraphics[width=.49\linewidth]{../../runs/test/figures/en/pr_all.pdf}\hfill
 \includegraphics[width=.49\linewidth]{../../runs/test/figures/en/pr_main.pdf}
-\caption{Official test precision--recall curves for \texttt{all} (left) and \texttt{main} (right).}
+\caption[Test precision--recall curves]{Official test precision--recall curves for \texttt{all} (left) and \texttt{main} (right).}
 \label{fig:r2-test-pr}
 \end{figure}
 
@@ -138,7 +138,7 @@ CLIP & 167.89 & 179.83 \\
 
 \begin{table}[htbp]
 \centering
-\caption{Macro-F1 from training logs and from the frozen validation and test predictions}
+\caption[Macro-F1 on train, validation and test]{Macro-F1 from training logs and from the frozen validation and test predictions}
 \label{tab:r2-train}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -159,4 +159,10 @@ CLIP + Logistic & \texttt{main} & 1 & 0.6647 & 0.7063 & 0.7063 & 0.6104 \\
 
 The log rows are the largest RBF training size and the selected epochs for ResNet-18 and CLIP. HOG + SVM and ResNet-18 log scores use thresholds 0 and 0.5, respectively. The starred columns use the saved thresholds from Table~\ref{tab:r2-val}. The majority baseline has no training-history file.
 
-The logged ResNet-18 training--validation gaps are the largest, despite early stopping. Its validation-to-test change at the frozen threshold is consistent with weaker generalization on the held-out streets. The HOG + SVM logs remain consistent with limited training fit at the logged threshold. The two CLIP heads have small or reversed logged training--validation gaps. The held-out performance also depends on which streets and blocked examples each split contains.
+\paragraph{Overfitting and underfitting.} Comparing the training log with the test column gives the following conclusions:
+\begin{itemize}
+  \item \textbf{ResNet-18 overfits.} Training macro-F1 is 1.000 (\texttt{all}) and 0.981 (\texttt{main}) against 0.803 and 0.734 on test. Pretrained weights, frozen early stages, weight decay, augmentation and early stopping limit the gap but do not close it. The \texttt{all} variant still has the best test result.
+  \item \textbf{HOG + SVM underfits.} Macro-F1 is low even on training images (0.741 and 0.786) and falls to 0.618 and 0.656 on test. The strong regularisation ($C=0.1$) avoids memorising the training set, and the hand-crafted features limit the fit.
+  \item \textbf{CLIP + MLP (\texttt{all}) overfits mildly}, with 0.823 on train and 0.724 on test; the frozen encoder, dropout and early stopping keep the gap small. \textbf{CLIP + Logistic (\texttt{main}) underfits}, with 0.665 and 0.610.
+\end{itemize}
+The gaps are approximate: the training log and the test column use different thresholds for HOG + SVM and ResNet-18, and the share of blocked images is higher in \texttt{all} (27.7\%) than in test (10.2\%).
