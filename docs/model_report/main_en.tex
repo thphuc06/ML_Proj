@@ -53,7 +53,7 @@
 % Section headings without the horizontal rule; list headings (contents, tables, figures) match.
 \titleformat{\section}{\fontsize{15pt}{18pt}\selectfont\bfseries\color{fitprimary}}{\thesection.}{0.6em}{}
 \titlespacing*{\section}{0pt}{13pt}{8pt}
-\renewcommand{\fit@listheading}[1]{{\noindent\fontsize{15pt}{18pt}\selectfont\bfseries\color{fitprimary}#1\par}\vspace{10pt}}
+\renewcommand{\fit@listheading}[1]{\needspace{8\baselineskip}{\noindent\fontsize{15pt}{18pt}\selectfont\bfseries\color{fitprimary}#1\par}\vspace{10pt}}
 % Header: course name (left), group (right); footer: page number only, centred.
 \fancypagestyle{fancy}{%
   \fancyhf{}%

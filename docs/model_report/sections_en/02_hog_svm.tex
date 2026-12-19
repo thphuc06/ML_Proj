@@ -28,7 +28,7 @@ The frozen configuration selected on validation uses the RBF kernel at $128\time
 
 \subsection{Model-specific preprocessing}
 
-Every $640\times640$ original crop is resized with bilinear interpolation to the target square resolution ($128\times128$ in the frozen models), converted to greyscale in $[0,1]$ for HOG extraction, and converted to HSV for the optional colour histogram. After feature extraction, a \texttt{StandardScaler} (zero mean, unit variance per feature) is fitted \emph{strictly on the training split} and applied unchanged to validation and test splits. No horizontal flip is applied because the sidewalk always lies on the right side of the crop by construction (Section~\ref{sec:data}), and no random augmentation is used (Table~\ref{tab:preprocess}). Both \f{train.py} and \f{predict.py} call the same feature-extraction module (\f{src/models/hog_svm/features.py}), ensuring zero preprocessing drift between training and test evaluation (verified to within $2.2\times10^{-16}$ on validation scores).
+Every $640\times640$ original crop is resized with bilinear interpolation to the target square resolution ($128\times128$ in the frozen models), converted to greyscale in $[0,1]$ for HOG extraction, and converted to HSV for the optional colour histogram. After feature extraction, a \texttt{StandardScaler} (zero mean, unit variance per feature) is fitted \emph{strictly on the training split} and applied unchanged to validation and test splits. No horizontal flip is applied because the sidewalk always lies on the right side of the crop by construction (Section~\ref{sec:data}), and no random augmentation is used (Table~\ref{tab:preprocess}). Training and prediction share the same feature-extraction code, ensuring zero preprocessing drift between training and test evaluation (verified to within $2.2\times10^{-16}$ on validation scores).
 
 \subsection{Loss and optimiser}
 
@@ -46,7 +46,7 @@ Every $640\times640$ original crop is resized with bilinear interpolation to the
 Hyperparameters were tuned by a fixed \textbf{24-configuration grid search} on train\_all, evaluated on the fixed validation split (random cross-validation was not used because it would mix images from the same street across folds). The grid size stays within the team's 30-trial limit to reduce the risk of fitting the 35 blocked validation images by chance. Table~\ref{tab:hog-hparams} summarises the search space and selected settings, and Table~\ref{tab:hog-trials} lists representative results from \f{runs/hog_svm/tuning_log.csv}.
 
 \begin{table}[!ht]\centering
-\caption{Hyperparameters of HOG + SVM: search grid (24 trials on train\_all) and frozen values}\label{tab:hog-hparams}
+\caption[Hyperparameters of HOG + SVM]{Hyperparameters of HOG + SVM: search grid (24 trials on train\_all) and frozen values}\label{tab:hog-hparams}
 \small
 \begin{tabular}{lll}
 \toprule
@@ -64,7 +64,7 @@ Class weight & \texttt{balanced} & \texttt{balanced} \\
 \end{table}
 
 \begin{table}[!ht]\centering
-\caption{Representative trials from the 24-configuration grid search on train\_all (validation metrics at each trial's validation threshold, unit: 0--1 except threshold)}\label{tab:hog-trials}
+\caption[Representative grid-search trials of HOG + SVM]{Representative trials from the 24-configuration grid search on train\_all (validation metrics at each trial's validation threshold, unit: 0--1 except threshold)}\label{tab:hog-trials}
 \small
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{llrrcccc}
@@ -110,7 +110,7 @@ Figure~\ref{fig:hog-lc} shows both learning curves on train\_all: the per-epoch 
 \caption{Frozen RBF SVC ($128\times128$, HSV 16, $C=0.1$) by stratified training size (20\%--100\% of train\_all; threshold 0 in logs).}
 \label{fig:hog-lc-rbf}
 \end{subfigure}
-\caption{Learning curves of HOG + SVM on train\_all and validation (loss, accuracy and macro-F1 at threshold 0).}
+\caption[Learning curves of HOG + SVM]{Learning curves of HOG + SVM on train\_all and validation (loss, accuracy and macro-F1 at threshold 0).}
 \label{fig:hog-lc}
 \end{figure}
 
@@ -123,7 +123,7 @@ Figure~\ref{fig:hog-lc} shows both learning curves on train\_all: the per-epoch 
 Table~\ref{tab:hog-val} reports the validation metrics of the two frozen HOG + SVM models (\textbf{train\_all} and \textbf{train\_main}, both using RBF $128\times128$, HSV 16, $C = 0.1$) at their validation-selected thresholds, with 95\% street-bootstrap confidence intervals~\cite{efron1993bootstrap}. For reference, the majority-class baseline (always predicting Passable) reaches 0.855 accuracy and 0.461 macro-F1 on validation. Figure~\ref{fig:hog-cm} displays the corresponding confusion matrices and Figure~\ref{fig:hog-pr} shows the validation precision--recall curve of the frozen \texttt{train\_all} model against the majority-class baseline.
 
 \begin{table}[H]\centering
-\caption{Validation results of frozen HOG + SVM (RBF, $128\times128$, HSV 16, $C=0.1$) at validation thresholds (unit: 0--1 except threshold; 95\% street-bootstrap intervals in brackets)}\label{tab:hog-val}
+\caption[Validation results of HOG + SVM]{Validation results of frozen HOG + SVM (RBF, $128\times128$, HSV 16, $C=0.1$) at validation thresholds (unit: 0--1 except threshold; 95\% street-bootstrap intervals in brackets)}\label{tab:hog-val}
 \small
 \begin{tabular}{lcc}
 \toprule
@@ -155,14 +155,14 @@ Support vectors          & 2,290 / 2,509 (91.3\%)  & 1,099 / 1,114 (98.7\%) \\
 \includegraphics[width=\linewidth]{hog_svm_cm_main.pdf}
 \caption{train\_main (threshold 0.132)}
 \end{subfigure}
-\caption{Validation confusion matrices of frozen HOG + SVM (rows: true label; cells: image counts and row shares).}
+\caption[Validation confusion matrices of HOG + SVM]{Validation confusion matrices of frozen HOG + SVM (rows: true label; cells: image counts and row shares).}
 \label{fig:hog-cm}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.56\linewidth]{hog_svm_pr_val.pdf}
-\caption{Validation precision--recall curve of frozen HOG + SVM (\texttt{train\_all}, $\text{AP} = 0.538$) compared with the majority-class baseline ($\text{AP} = 0.145$).}
+\caption[Validation precision--recall curve of HOG + SVM]{Validation precision--recall curve of frozen HOG + SVM (\texttt{train\_all}, $\text{AP} = 0.538$) compared with the majority-class baseline ($\text{AP} = 0.145$).}
 \label{fig:hog-pr}
 \end{figure}
 
@@ -173,10 +173,10 @@ As noted in the data report and Section~\ref{sec:errors}, blocked crops are dark
 
 \paragraph{Validation check (brightness-only baseline).} A logistic regression classifier (\texttt{class\_weight="balanced"}) trained solely on the single mean greyscale intensity (0--255) of each crop achieves \textbf{macro-F1 0.569} (95\% CI $[0.540, 0.592]$) and \textbf{PR-AUC 0.206} ($[0.158, 0.353]$) on validation (identical for train\_all and train\_main; recall 0.286, precision 0.256, 10/35 blocked detected with 29 false alarms). Frozen HOG + SVM (0.743 macro-F1, 0.538 PR-AUC) exceeds this brightness-only baseline by $+0.174$ macro-F1 and $+0.332$ PR-AUC, confirming that it relies predominantly on non-brightness cues. Nevertheless, the Spearman rank correlation between HOG + SVM validation scores and image brightness is negative both overall ($\rho = -0.210$, $p = 0.001$) and \emph{within the Passable class alone} ($\rho_{y=0} = -0.186$, $p = 0.007$; false positives average 91.4 grey levels vs.\ 106.3 for true negatives), whereas within Blocked images it is negligible ($\rho_{y=1} = -0.023$, $p = 0.896$). This residual bias is consistent with including the Value channel of the 16-bin HSV histogram without brightness augmentation.
 
-\paragraph{Official test check across all three models.} On the 459 test images (47 blocked), blocked crops are again substantially darker than passable ones (mean greyscale 88.5 vs.\ 109.4; predicting solely from negated brightness yields ROC-AUC 0.684 and PR-AUC 0.226). Table~\ref{tab:brightness-test} partitions the test set into four brightness quartiles (Q1 darkest to Q4 brightest) using the saved predictions of all three frozen \texttt{train\_all} models (from \f{error_analysis.py}), and adds within-class Spearman correlations between predicted score and brightness.
+\paragraph{Official test check across all three models.} On the 459 test images (47 blocked), blocked crops are again substantially darker than passable ones (mean greyscale 88.5 vs.\ 109.4; predicting solely from negated brightness yields ROC-AUC 0.684 and PR-AUC 0.226). Table~\ref{tab:brightness-test} partitions the test set into four brightness quartiles (Q1 darkest to Q4 brightest) using the saved predictions of all three frozen \texttt{train\_all} models, and adds within-class Spearman correlations between predicted score and brightness.
 
 \begin{table}[H]\centering
-\caption{Brightness shortcut check on the official test split (\texttt{train\_all}, 459 images, 47 blocked): errors and macro-F1 by greyscale brightness quartile (0--255) and score--brightness Spearman correlation $\rho$}\label{tab:brightness-test}
+\caption[Brightness shortcut check on the test split]{Brightness shortcut check on the official test split (\texttt{train\_all}, 459 images, 47 blocked): errors and macro-F1 by greyscale brightness quartile (0--255) and score--brightness Spearman correlation $\rho$}\label{tab:brightness-test}
 \footnotesize
 \setlength{\tabcolsep}{2.8pt}
 \begin{tabular}{@{}lcrrccccccccc@{}}
@@ -213,7 +213,7 @@ On validation, frozen HOG + SVM (\texttt{train\_all}, threshold 0.432) makes 30 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{hog_svm_val_errors.jpg}
-\caption{Four validation errors of frozen HOG + SVM (\texttt{train\_all}, threshold 0.432), (a)--(d) from left to right. (a) True: Blocked, predicted: Passable (score $-1.013$, brightness 117.2): wide intersection where parked motorbikes and stalls sit far back behind a large smooth roadway. (b) True: Blocked, predicted: Passable (score $+0.001$, brightness 86.0): a street-side beverage cart and scattered plastic stools block the tiled sidewalk beneath dense trees. (c) True: Passable, predicted: Blocked (score $+1.122$, brightness 82.3): three motorbikes and an umbrella stand beside a clear paved strip in shade. (d) True: Passable, predicted: Blocked (score $+0.889$, brightness 104.2): a wide passable sidewalk in front of closed accordion metal shutters (with only a small tray of bags at the far left and a seated person against the wall on the right). Images: \cc.}
+\caption[Four validation errors of HOG + SVM]{Four validation errors of frozen HOG + SVM (\texttt{train\_all}, threshold 0.432), (a)--(d) from left to right. (a) True: Blocked, predicted: Passable (score $-1.013$, brightness 117.2): wide intersection where parked motorbikes and stalls sit far back behind a large smooth roadway. (b) True: Blocked, predicted: Passable (score $+0.001$, brightness 86.0): a street-side beverage cart and scattered plastic stools block the tiled sidewalk beneath dense trees. (c) True: Passable, predicted: Blocked (score $+1.122$, brightness 82.3): three motorbikes and an umbrella stand beside a clear paved strip in shade. (d) True: Passable, predicted: Blocked (score $+0.889$, brightness 104.2): a wide passable sidewalk in front of closed accordion metal shutters (with only a small tray of bags at the far left and a seated person against the wall on the right). Images: \cc.}
 \label{fig:hog-errors}
 \end{figure}
 

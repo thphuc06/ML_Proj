@@ -28,7 +28,7 @@ Cấu hình đóng băng được chọn trên tập validation là RBF ở kíc
 
 \subsection{Tiền xử lý riêng}
 
-Mỗi ảnh cắt gốc $640\times640$ được thu phóng bằng nội suy bilinear về kích thước vuông mục tiêu ($128\times128$ ở hai bản đóng băng), chuyển sang ảnh xám trong $[0,1]$ để trích HOG, và chuyển sang hệ màu HSV để tính histogram màu khi cấu hình yêu cầu. Sau khi trích đặc trưng, bộ chuẩn hóa \texttt{StandardScaler} (trung bình 0, phương sai 1 theo từng chiều) được fit \emph{chỉ trên tập train} rồi áp dụng nguyên vẹn cho val và test. Mô hình không lật ảnh ngang vì vỉa hè luôn nằm bên phải ảnh theo quy tắc cắt (Mục~\ref{sec:data}), và không dùng tăng cường dữ liệu ngẫu nhiên (Bảng~\ref{tab:preprocess}). Cả \f{train.py} và \f{predict.py} đều gọi chung mô-đun trích đặc trưng (\f{src/models/hog_svm/features.py}), bảo đảm tiền xử lý lúc huấn luyện và lúc dự đoán đồng nhất tuyệt đối (sai lệch điểm số tối đa trên val ở mức $2{,}2\times10^{-16}$).
+Mỗi ảnh cắt gốc $640\times640$ được thu phóng bằng nội suy bilinear về kích thước vuông mục tiêu ($128\times128$ ở hai bản đóng băng), chuyển sang ảnh xám trong $[0,1]$ để trích HOG, và chuyển sang hệ màu HSV để tính histogram màu khi cấu hình yêu cầu. Sau khi trích đặc trưng, bộ chuẩn hóa \texttt{StandardScaler} (trung bình 0, phương sai 1 theo từng chiều) được fit \emph{chỉ trên tập train} rồi áp dụng nguyên vẹn cho val và test. Mô hình không lật ảnh ngang vì vỉa hè luôn nằm bên phải ảnh theo quy tắc cắt (Mục~\ref{sec:data}), và không dùng tăng cường dữ liệu ngẫu nhiên (Bảng~\ref{tab:preprocess}). Huấn luyện và dự đoán dùng chung một mã trích đặc trưng, bảo đảm tiền xử lý lúc huấn luyện và lúc dự đoán đồng nhất tuyệt đối (sai lệch điểm số tối đa trên val ở mức $2{,}2\times10^{-16}$).
 
 \subsection{Hàm mất mát và bộ tối ưu}
 
@@ -46,7 +46,7 @@ Mỗi ảnh cắt gốc $640\times640$ được thu phóng bằng nội suy bili
 Siêu tham số được tinh chỉnh bằng \textbf{Grid Search cố định 24 cấu hình} trên train\_all và đánh giá trên tập val cố định (không dùng cross-validation ngẫu nhiên vì sẽ trộn ảnh cùng đường giữa các fold). Số cấu hình nằm trong giới hạn 30 lượt của nhóm nhằm giảm nguy cơ khớp nhầm vào 35 ảnh dương của val. Bảng~\ref{tab:hog-hparams} tóm tắt không gian tìm kiếm và cấu hình đóng băng; Bảng~\ref{tab:hog-trials} liệt kê các lượt tiêu biểu từ \f{runs/hog_svm/tuning_log.csv}.
 
 \begin{table}[!ht]\centering
-\caption{Siêu tham số của HOG + SVM: không gian Grid Search (24 lượt trên train\_all) và giá trị đóng băng}\label{tab:hog-hparams}
+\caption[Siêu tham số của HOG + SVM]{Siêu tham số của HOG + SVM: không gian Grid Search (24 lượt trên train\_all) và giá trị đóng băng}\label{tab:hog-hparams}
 \small
 \begin{tabular}{lll}
 \toprule
@@ -64,7 +64,7 @@ Trọng số lớp & \texttt{balanced} & \texttt{balanced} \\
 \end{table}
 
 \begin{table}[!ht]\centering
-\caption{Các cấu hình tiêu biểu từ 24 lượt Grid Search trên train\_all (chỉ số trên val tại ngưỡng chọn trên val của từng lượt, đơn vị: 0--1 trừ ngưỡng)}\label{tab:hog-trials}
+\caption[Các lượt Grid Search tiêu biểu của HOG + SVM]{Các cấu hình tiêu biểu từ 24 lượt Grid Search trên train\_all (chỉ số trên val tại ngưỡng chọn trên val của từng lượt, đơn vị: 0--1 trừ ngưỡng)}\label{tab:hog-trials}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llrrcccc@{}}
@@ -110,7 +110,7 @@ Hình~\ref{fig:hog-lc} trình bày hai đường học trên train\_all: đườ
 \caption{SVC kernel RBF đóng băng ($128\times128$, HSV 16, $C=0{,}1$) theo kích thước tập huấn luyện phân tầng (20\%--100\% train\_all; ngưỡng 0 trong log).}
 \label{fig:hog-lc-rbf}
 \end{subfigure}
-\caption{Đường học (learning curve) của HOG + SVM trên train\_all và validation (loss, accuracy và macro-F1 tại ngưỡng 0).}
+\caption[Learning curve của HOG + SVM]{Đường học (learning curve) của HOG + SVM trên train\_all và validation (loss, accuracy và macro-F1 tại ngưỡng 0).}
 \label{fig:hog-lc}
 \end{figure}
 
@@ -123,7 +123,7 @@ Hình~\ref{fig:hog-lc} trình bày hai đường học trên train\_all: đườ
 Bảng~\ref{tab:hog-val} tổng hợp chỉ số validation của hai bản HOG + SVM đóng băng (\textbf{train\_all} và \textbf{train\_main}, cùng cấu hình RBF $128\times128$, HSV 16, $C = 0{,}1$) tại ngưỡng chọn trên val, kèm khoảng tin cậy 95\% bootstrap theo đường~\cite{efron1993bootstrap}. Để đối chiếu, baseline luôn đoán ``Còn lối đi'' đạt accuracy 0,855 và macro-F1 0,461 trên val. Hình~\ref{fig:hog-cm} hiển thị ma trận nhầm lẫn và Hình~\ref{fig:hog-pr} vẽ đường precision--recall trên val của bản \texttt{train\_all} đóng băng so với baseline lớp đa số.
 
 \begin{table}[H]\centering
-\caption{Kết quả trên validation của hai bản HOG + SVM đóng băng (RBF, $128\times128$, HSV 16, $C=0{,}1$) tại ngưỡng chọn trên val (đơn vị: 0--1 trừ ngưỡng; khoảng tin cậy 95\% bootstrap theo đường trong ngoặc vuông)}\label{tab:hog-val}
+\caption[Kết quả của HOG + SVM trên validation]{Kết quả trên validation của hai bản HOG + SVM đóng băng (RBF, $128\times128$, HSV 16, $C=0{,}1$) tại ngưỡng chọn trên val (đơn vị: 0--1 trừ ngưỡng; khoảng tin cậy 95\% bootstrap theo đường trong ngoặc vuông)}\label{tab:hog-val}
 \small
 \begin{tabular}{lcc}
 \toprule
@@ -155,14 +155,14 @@ Số support vector        & 2.290 / 2.509 (91,3\%)  & 1.099 / 1.114 (98,7\%) \\
 \includegraphics[width=\linewidth]{hog_svm_cm_main.pdf}
 \caption{train\_main (ngưỡng 0,132)}
 \end{subfigure}
-\caption{Ma trận nhầm lẫn trên validation của HOG + SVM đóng băng (hàng: nhãn thật; ô: số ảnh và tỷ lệ theo hàng).}
+\caption[Ma trận nhầm lẫn của HOG + SVM trên validation]{Ma trận nhầm lẫn trên validation của HOG + SVM đóng băng (hàng: nhãn thật; ô: số ảnh và tỷ lệ theo hàng).}
 \label{fig:hog-cm}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.56\linewidth]{hog_svm_pr_val.pdf}
-\caption{Đường precision--recall trên validation của bản HOG + SVM đóng băng (\texttt{train\_all}, $\text{AP} = 0{,}538$) so với baseline lớp đa số ($\text{AP} = 0{,}145$).}
+\caption[Đường precision--recall của HOG + SVM trên validation]{Đường precision--recall trên validation của bản HOG + SVM đóng băng (\texttt{train\_all}, $\text{AP} = 0{,}538$) so với baseline lớp đa số ($\text{AP} = 0{,}145$).}
 \label{fig:hog-pr}
 \end{figure}
 
@@ -173,10 +173,10 @@ Như đã nêu ở báo cáo về dữ liệu và Mục~\ref{sec:errors}, ảnh 
 
 \paragraph{Kiểm tra trên validation (baseline chỉ dùng độ sáng).} Một mô hình hồi quy logistic (\texttt{class\_weight="balanced"}) chỉ dùng duy nhất độ sáng mức xám trung bình (0--255) của ảnh đạt \textbf{macro-F1 0,569} (CI 95\% $[0{,}540;\, 0{,}592]$) và \textbf{PR-AUC 0,206} ($[0{,}158;\, 0{,}353]$) trên val (giống hệt nhau ở train\_all và train\_main; recall 0,286, precision 0,256, phát hiện 10/35 ảnh Bị chặn và báo nhầm 29 ảnh). Bản HOG + SVM đóng băng (0,743 macro-F1, 0,538 PR-AUC) vượt baseline độ sáng $+0{,}174$ macro-F1 và $+0{,}332$ PR-AUC, chứng tỏ mô hình khai thác phần lớn thông tin ngoài độ sáng. Dẫu vậy, tương quan hạng Spearman giữa điểm số của HOG + SVM và độ sáng ảnh trên val vẫn mang dấu âm cả trên toàn tập ($\rho = -0{,}210$, $p = 0{,}001$) lẫn \emph{bên trong riêng lớp Còn lối đi} ($\rho_{y=0} = -0{,}186$, $p = 0{,}007$; độ sáng trung bình của FP là 91,4 so với 106,3 ở TN), trong khi bên trong lớp Bị chặn gần như bằng 0 ($\rho_{y=1} = -0{,}023$, $p = 0{,}896$). Thiên lệch dư nhẹ này phù hợp với việc nối kênh Value trong histogram HSV 16 bin mà không có tăng cường độ sáng.
 
-\paragraph{Kiểm tra trên tập test chính thức cho cả ba mô hình.} Trên 459 ảnh test (47 ảnh Bị chặn), ảnh Bị chặn tiếp tục tối hơn rõ rệt so với ảnh Còn lối đi (độ sáng trung bình 88,5 so với 109,4; chỉ dùng âm độ sáng đã cho ROC-AUC 0,684 và PR-AUC 0,226). Bảng~\ref{tab:brightness-test} chia tập test thành bốn nhóm phân vị độ sáng (Q1 tối nhất đến Q4 sáng nhất) từ dự đoán đã lưu của cả ba mô hình \texttt{train\_all} đóng băng (qua \f{error_analysis.py}), kèm tương quan Spearman giữa điểm số dự đoán và độ sáng.
+\paragraph{Kiểm tra trên tập test chính thức cho cả ba mô hình.} Trên 459 ảnh test (47 ảnh Bị chặn), ảnh Bị chặn tiếp tục tối hơn rõ rệt so với ảnh Còn lối đi (độ sáng trung bình 88,5 so với 109,4; chỉ dùng âm độ sáng đã cho ROC-AUC 0,684 và PR-AUC 0,226). Bảng~\ref{tab:brightness-test} chia tập test thành bốn nhóm phân vị độ sáng (Q1 tối nhất đến Q4 sáng nhất) từ dự đoán đã lưu của cả ba mô hình \texttt{train\_all} đóng băng, kèm tương quan Spearman giữa điểm số dự đoán và độ sáng.
 
 \begin{table}[H]\centering
-\caption{Kiểm tra lối tắt độ sáng trên tập test chính thức (\texttt{train\_all}, 459 ảnh, 47 Bị chặn): số lỗi và macro-F1 theo bốn phân vị độ sáng mức xám (0--255) và tương quan Spearman $\rho$ giữa điểm số với độ sáng}\label{tab:brightness-test}
+\caption[Kiểm tra lối tắt độ sáng trên test]{Kiểm tra lối tắt độ sáng trên tập test chính thức (\texttt{train\_all}, 459 ảnh, 47 Bị chặn): số lỗi và macro-F1 theo bốn phân vị độ sáng mức xám (0--255) và tương quan Spearman $\rho$ giữa điểm số với độ sáng}\label{tab:brightness-test}
 \footnotesize
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}lcrrccccccccc@{}}
@@ -213,7 +213,7 @@ Trên tập validation, HOG + SVM đóng băng (\texttt{train\_all}, ngưỡng 0
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{hog_svm_val_errors.jpg}
-\caption{Bốn ảnh validation đoán sai của HOG + SVM đóng băng (\texttt{train\_all}, ngưỡng 0,432), từ trái sang phải (a)--(d). (a) Nhãn thật: Bị chặn, dự đoán: Còn lối đi (điểm $-1{,}013$, độ sáng 117,2): giao lộ rộng, xe máy đậu và quầy hàng nằm lùi sâu sau khoảng mặt đường trơn lớn. (b) Nhãn thật: Bị chặn, dự đoán: Còn lối đi (điểm $+0{,}001$, độ sáng 86,0): xe đẩy nước và ghế nhựa rải rác chiếm vỉa hè lát gạch dưới tán cây. (c) Nhãn thật: Còn lối đi, dự đoán: Bị chặn (điểm $+1{,}122$, độ sáng 82,3): ba xe máy và dù che trước cửa hàng nhưng vẫn còn dải vỉa hè trống trong bóng râm. (d) Nhãn thật: Còn lối đi, dự đoán: Bị chặn (điểm $+0{,}889$, độ sáng 104,2): vỉa hè đi bộ rộng thoáng trước cửa xếp sắt đóng kín (chỉ có một khay túi nhỏ sát góc trái và một người ngồi sát tường bên phải). Ảnh: \cc.}
+\caption[Bốn ca sai của HOG + SVM trên validation]{Bốn ảnh validation đoán sai của HOG + SVM đóng băng (\texttt{train\_all}, ngưỡng 0,432), từ trái sang phải (a)--(d). (a) Nhãn thật: Bị chặn, dự đoán: Còn lối đi (điểm $-1{,}013$, độ sáng 117,2): giao lộ rộng, xe máy đậu và quầy hàng nằm lùi sâu sau khoảng mặt đường trơn lớn. (b) Nhãn thật: Bị chặn, dự đoán: Còn lối đi (điểm $+0{,}001$, độ sáng 86,0): xe đẩy nước và ghế nhựa rải rác chiếm vỉa hè lát gạch dưới tán cây. (c) Nhãn thật: Còn lối đi, dự đoán: Bị chặn (điểm $+1{,}122$, độ sáng 82,3): ba xe máy và dù che trước cửa hàng nhưng vẫn còn dải vỉa hè trống trong bóng râm. (d) Nhãn thật: Còn lối đi, dự đoán: Bị chặn (điểm $+0{,}889$, độ sáng 104,2): vỉa hè đi bộ rộng thoáng trước cửa xếp sắt đóng kín (chỉ có một khay túi nhỏ sát góc trái và một người ngồi sát tường bên phải). Ảnh: \cc.}
 \label{fig:hog-errors}
 \end{figure}
 

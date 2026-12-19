@@ -35,7 +35,7 @@ The three model families of the project answer three different questions: HOG + 
   \draw[arrow] (z.east) -- (l.west); \draw[arrow] (z.east) -- (m.west);
   \draw[arrow] (l.east) -- (y.west); \draw[arrow] (m.east) -- (y.west);
 \end{tikzpicture}}
-\caption{Architecture of CLIP with a classifier head. The dashed block keeps its weights; the green blocks are trained. Each run trains one of the two heads.}
+\caption[Architecture of CLIP with a classifier head]{Architecture of CLIP with a classifier head. The dashed block keeps its weights; the green blocks are trained. Each run trains one of the two heads.}
 \label{fig:clip-arch}
 \end{figure}
 
@@ -54,7 +54,7 @@ The classifier uses Adam with batches of 64 and at most 50 epochs. The loss is b
 Random search uses seed 42 and runs 24 configurations, six per combination of head and training variant. The first trial uses defaults. Additional settings are drawn without replacement from learning rates $\{0.001,0.003,0.01,0.03\}$ and weight decays $\{0,10^{-4},10^{-3},10^{-2}\}$. The MLP also varies hidden width $\{64,128,256\}$ and dropout $\{0,0.2,0.4\}$. For each training variant, the top macro-F1 candidate for each head is compared using a paired street bootstrap on the 242 validation images. Table~\ref{tab:clip-hparams} summarises the search space and the selected values.
 
 \begin{table}[htbp]\centering
-\caption{Hyperparameters of CLIP with a classification head: values tried in the random search and values selected for the two frozen models}\label{tab:clip-hparams}
+\caption[Hyperparameters of CLIP with a classifier head]{Hyperparameters of CLIP with a classification head: values tried in the random search and values selected for the two frozen models}\label{tab:clip-hparams}
 \small
 \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}Xlcc}
 \toprule
@@ -89,7 +89,7 @@ The comparison leads to different choices for the two training variants. On trai
 \includegraphics[width=\linewidth]{clip_learning_curves_main.pdf}
 \caption{CLIP + Logistic, train\_main}
 \end{subfigure}
-\caption{Weighted loss, accuracy and macro-F1 per epoch. Dashed lines show training and solid lines show validation.}
+\caption[Learning curves of CLIP with a classifier head]{Weighted loss, accuracy and macro-F1 per epoch. Dashed lines show training and solid lines show validation.}
 \label{fig:clip-curves}
 \end{figure}
 
@@ -102,7 +102,7 @@ The train\_main variant behaves in the opposite way. Validation macro-F1 peaks a
 \subsection{Validation results}
 
 \begin{table}[htbp]\centering
-\caption{Frozen models on 242 validation images, including 35 blocked images across three streets. Macro-F1 intervals resample by street.}
+\caption[Validation results of CLIP with a classifier head]{Frozen models on 242 validation images, including 35 blocked images across three streets. Macro-F1 intervals resample by street.}
 \label{tab:clip-val}
 \begin{tabular}{lcc}
 \toprule
@@ -129,7 +129,7 @@ Decision threshold & 0.701 & 0.516 \\
 \includegraphics[width=\linewidth]{clip_confusion_main.pdf}
 \caption{train\_main}
 \end{subfigure}
-\caption{Confusion matrices at the selected thresholds. Percentages are calculated within each true-label row.}
+\caption[Validation confusion matrices of CLIP with a classifier head]{Confusion matrices at the selected thresholds. Percentages are calculated within each true-label row.}
 \label{fig:clip-confusion}
 \end{figure}
 
@@ -140,7 +140,7 @@ The train\_all model finds 21 of 35 blocked images and raises 11 false alarms on
 Table~\ref{tab:clip-errors} lists four train\_all errors and observations from reviewing the crops. Label 1 is blocked and label 0 is passable.
 
 \begin{table}[htbp]\centering
-\caption{Four train\_all validation errors at threshold 0.701.}
+\caption[Four validation errors of CLIP + MLP]{Four train\_all validation errors at threshold 0.701.}
 \label{tab:clip-errors}
 \begin{tabularx}{\linewidth}{lrrrX}
 \toprule
