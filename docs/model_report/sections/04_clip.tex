@@ -39,7 +39,7 @@ Ba họ mô hình của đồ án trả lời ba câu hỏi khác nhau: HOG + SV
 \label{fig:clip-arch}
 \end{figure}
 
-Hình~\ref{fig:clip-arch} trình bày luồng xử lý. Bộ mã hóa ảnh ViT-B/16 cắt ảnh thành 196 ô $16\times16$, thêm một token tổng hợp \texttt{[CLS]} và đưa cả chuỗi qua 12 lớp Transformer, mỗi lớp có 12 đầu attention, chiều ẩn 768 và hàm kích hoạt QuickGELU. Biểu diễn của token \texttt{[CLS]} được chiếu tuyến tính xuống 512 chiều rồi chuẩn hóa L2. Bộ mã hóa có 86.192.640 tham số, tính cả phép chiếu, và toàn bộ được giữ nguyên khi học.
+Hình~\ref{fig:clip-arch} trình bày luồng xử lý. Bộ mã hóa ảnh ViT-B/16~\cite{dosovitskiy2021vit} cắt ảnh thành 196 ô $16\times16$, thêm một token tổng hợp \texttt{[CLS]} và đưa cả chuỗi qua 12 lớp Transformer, mỗi lớp có 12 đầu attention, chiều ẩn 768 và hàm kích hoạt QuickGELU. Biểu diễn của token \texttt{[CLS]} được chiếu tuyến tính xuống 512 chiều rồi chuẩn hóa L2. Bộ mã hóa có 86.192.640 tham số, tính cả phép chiếu, và toàn bộ được giữ nguyên khi học.
 
 Đầu Logistic là một lớp Linear $512\to1$ với 513 tham số. Đầu MLP gồm Linear $512\to h$, ReLU, Dropout và Linear $h\to1$, tổng cộng $514h+1$ tham số; với $h=64$ của bản được chọn là 32.897 tham số. Cả hai đầu cho ra một logit, và sigmoid biến logit thành xác suất ảnh thuộc lớp Bị chặn. Số tham số được đếm trực tiếp từ mô hình PyTorch.
 
@@ -47,7 +47,7 @@ Hình~\ref{fig:clip-arch} trình bày luồng xử lý. Bộ mã hóa ảnh ViT-
 
 Ảnh RGB lấy từ bản cắt gốc, thu về $224\times224$ bằng nội suy bicubic và chuẩn hóa theo trung bình $(0{,}4815;\,0{,}4578;\,0{,}4082)$ và độ lệch chuẩn $(0{,}2686;\,0{,}2613;\,0{,}2758)$ của CLIP. Ảnh cắt vuông và phép cắt giữa giữ toàn bộ ảnh sau resize. Quy trình giữ nguyên hướng ảnh và tiền xử lý giống nhau ở train và suy luận. Các vector 512 chiều được chuẩn hóa L2 rồi lưu theo mã ảnh để dùng lại giữa các lượt thử.
 
-Đầu phân loại học bằng Adam với batch 64, tối đa 50 epoch. Hàm mất mát là binary cross-entropy, vì đầu ra là một xác suất qua sigmoid cho bài toán nhị phân và hàm này cũng là log-likelihood âm của mô hình Bernoulli. Lớp Bị chặn chỉ chiếm 27,7\% train\_all và 10,6\% train\_main. Nếu không bù, mất mát bị lớp Còn lối đi chi phối và mô hình có xu hướng đoán 0. Vì vậy mỗi ảnh dương nhận trọng số $n_0/n_1$, bằng 2,610 với train\_all (695/2.509 ảnh dương) và 8,441 với train\_main (118/1.114 ảnh dương), để tổng đóng góp của hai lớp vào mất mát bằng nhau. Adam được chọn vì hội tụ nhanh mà không cần tinh chỉnh kỹ learning rate trên một đầu phân loại nhỏ. Weight decay được cộng vào gradient như điều chuẩn L2. Learning rate giữ cố định trong suốt quá trình học và không dùng scheduler: đầu phân loại chỉ có tối đa 131.585 tham số và đạt epoch tốt nhất không muộn hơn epoch 20 ở mọi cấu hình, nên early stopping đã giới hạn số bước cập nhật. Cuối mỗi epoch, ngưỡng tối đa macro-F1 được chọn trên validation. Trọng số của epoch tốt nhất được giữ lại. Quá trình dừng sau tám epoch liên tiếp mà macro-F1 validation chưa tăng. Chỉ số trên train được tính lại ở chế độ đánh giá với cùng ngưỡng của epoch đó.
+Đầu phân loại học bằng Adam~\cite{kingma2015adam} với batch 64, tối đa 50 epoch. Hàm mất mát là binary cross-entropy, vì đầu ra là một xác suất qua sigmoid cho bài toán nhị phân và hàm này cũng là log-likelihood âm của mô hình Bernoulli. Lớp Bị chặn chỉ chiếm 27,7\% train\_all và 10,6\% train\_main. Nếu không bù, mất mát bị lớp Còn lối đi chi phối và mô hình có xu hướng đoán 0. Vì vậy mỗi ảnh dương nhận trọng số $n_0/n_1$, bằng 2,610 với train\_all (695/2.509 ảnh dương) và 8,441 với train\_main (118/1.114 ảnh dương), để tổng đóng góp của hai lớp vào mất mát bằng nhau. Adam được chọn vì hội tụ nhanh mà không cần tinh chỉnh kỹ learning rate trên một đầu phân loại nhỏ. Weight decay được cộng vào gradient như điều chuẩn L2. Learning rate giữ cố định trong suốt quá trình học và không dùng scheduler: đầu phân loại chỉ có tối đa 131.585 tham số và đạt epoch tốt nhất không muộn hơn epoch 20 ở mọi cấu hình, nên early stopping đã giới hạn số bước cập nhật. Cuối mỗi epoch, ngưỡng tối đa macro-F1 được chọn trên validation. Trọng số của epoch tốt nhất được giữ lại. Quá trình dừng sau tám epoch liên tiếp mà macro-F1 validation chưa tăng. Chỉ số trên train được tính lại ở chế độ đánh giá với cùng ngưỡng của epoch đó.
 
 \subsection{Tinh chỉnh siêu tham số}
 
@@ -102,7 +102,7 @@ Biến thể train\_main cho diễn biến ngược lại. Macro-F1 validation c
 \subsection{Kết quả validation}
 
 \begin{table}[htbp]\centering
-\caption[Kết quả của CLIP + đầu phân loại trên validation]{Kết quả hai bản đóng băng trên 242 ảnh validation, gồm 35 ảnh bị chặn ở ba tuyến đường. Khoảng tin cậy macro-F1 lấy mẫu theo tuyến đường.}
+\caption[Kết quả của CLIP + đầu phân loại trên validation]{Kết quả hai bản đóng băng trên 242 ảnh validation, gồm 35 ảnh bị chặn ở ba tuyến đường (giá trị từ 0 đến 1). Khoảng tin cậy macro-F1 lấy mẫu theo tuyến đường.}
 \label{tab:clip-val}
 \begin{tabular}{lcc}
 \toprule
@@ -112,7 +112,7 @@ Accuracy & 0,897 & 0,851 \\
 Precision lớp Bị chặn & 0,656 & 0,486 \\
 Recall lớp Bị chặn & 0,600 & 0,514 \\
 F1 lớp Bị chặn & 0,627 & 0,500 \\
-Macro-F1 [KTC 95\%] & 0,783 [0,709-0,847] & 0,706 [0,646-0,745] \\
+Macro-F1 [KTC 95\%] & 0,783 [0,709; 0,847] & 0,706 [0,646; 0,745] \\
 PR-AUC & 0,579 & 0,481 \\
 Ngưỡng & 0,701 & 0,516 \\
 \bottomrule
@@ -140,7 +140,7 @@ Bản train\_all tìm được 21/35 ảnh bị chặn và báo nhầm 11/207 �
 Bảng~\ref{tab:clip-errors} trình bày bốn ca train\_all đoán sai kèm giả thuyết từ quan sát ảnh. Nhãn 1 là Bị chặn, nhãn 0 là Còn lối đi.
 
 \begin{table}[htbp]\centering
-\caption[Bốn ca sai của CLIP + MLP trên validation]{Bốn ca sai trên validation của train\_all tại ngưỡng 0,701.}
+\caption[Bốn ca sai của CLIP + MLP trên validation]{Bốn ca sai trên validation của train\_all tại ngưỡng 0,701 (điểm từ 0 đến 1).}
 \label{tab:clip-errors}
 \begin{tabularx}{\linewidth}{lrrrX}
 \toprule

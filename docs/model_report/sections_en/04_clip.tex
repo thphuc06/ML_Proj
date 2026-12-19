@@ -39,7 +39,7 @@ The three model families of the project answer three different questions: HOG + 
 \label{fig:clip-arch}
 \end{figure}
 
-Figure~\ref{fig:clip-arch} shows the processing pipeline. The ViT-B/16 image encoder cuts the image into 196 patches of $16\times16$, adds a summary token \texttt{[CLS]} and passes the sequence through 12 Transformer layers, each with 12 attention heads, hidden size 768 and the QuickGELU activation. The \texttt{[CLS]} representation is linearly projected to 512 dimensions and L2-normalised. The encoder has 86,192,640 parameters, including the projection, all of which stay fixed during training.
+Figure~\ref{fig:clip-arch} shows the processing pipeline. The ViT-B/16 image encoder~\cite{dosovitskiy2021vit} cuts the image into 196 patches of $16\times16$, adds a summary token \texttt{[CLS]} and passes the sequence through 12 Transformer layers, each with 12 attention heads, hidden size 768 and the QuickGELU activation. The \texttt{[CLS]} representation is linearly projected to 512 dimensions and L2-normalised. The encoder has 86,192,640 parameters, including the projection, all of which stay fixed during training.
 
 The Logistic head is a single Linear $512\to1$ layer with 513 parameters. The MLP head consists of Linear $512\to h$, ReLU, Dropout and Linear $h\to1$, with $514h+1$ parameters in total; the selected $h=64$ gives 32,897 parameters. Both heads output one logit, which a sigmoid turns into the probability that the image is Blocked. Parameter counts come directly from the PyTorch model.
 
@@ -47,7 +47,7 @@ The Logistic head is a single Linear $512\to1$ layer with 513 parameters. The ML
 
 The original square RGB crops are resized to $224\times224$ with bicubic interpolation and normalised using CLIP's mean $(0.4815,0.4578,0.4082)$ and standard deviation $(0.2686,0.2613,0.2758)$. The centre crop retains the full resized image. Training and inference use the same preprocessing and keep the original orientation. The 512-dimensional vectors are L2-normalised and cached by item ID for reuse across trials.
 
-The classifier uses Adam with batches of 64 and at most 50 epochs. The loss is binary cross-entropy, because the output is a single sigmoid probability for a binary task and this loss is the negative log-likelihood of a Bernoulli model. The Blocked class makes up only 27.7\% of train\_all and 10.6\% of train\_main. Without compensation, the loss is dominated by the Passable class and the model tends to predict 0. Each positive is therefore weighted by $n_0/n_1$: 2.610 for train\_all (695 positives out of 2,509 images) and 8.441 for train\_main (118 out of 1,114), so that both classes contribute equally to the total loss. Adam is used because it converges quickly without careful learning-rate tuning on a small head. Weight decay is added to the gradient as L2 regularisation. The learning rate is constant throughout training and no scheduler is used: the head has at most 131,585 parameters and every configuration reaches its best epoch no later than epoch 20, so early stopping already limits the number of updates. After each epoch, the threshold is chosen to maximise validation macro-F1. The weights from the best epoch are retained. Training stops after eight consecutive epochs without an improvement in validation macro-F1. Training-set metrics are recomputed in evaluation mode at the same epoch's threshold.
+The classifier uses Adam~\cite{kingma2015adam} with batches of 64 and at most 50 epochs. The loss is binary cross-entropy, because the output is a single sigmoid probability for a binary task and this loss is the negative log-likelihood of a Bernoulli model. The Blocked class makes up only 27.7\% of train\_all and 10.6\% of train\_main. Without compensation, the loss is dominated by the Passable class and the model tends to predict 0. Each positive is therefore weighted by $n_0/n_1$: 2.610 for train\_all (695 positives out of 2,509 images) and 8.441 for train\_main (118 out of 1,114), so that both classes contribute equally to the total loss. Adam is used because it converges quickly without careful learning-rate tuning on a small head. Weight decay is added to the gradient as L2 regularisation. The learning rate is constant throughout training and no scheduler is used: the head has at most 131,585 parameters and every configuration reaches its best epoch no later than epoch 20, so early stopping already limits the number of updates. After each epoch, the threshold is chosen to maximise validation macro-F1. The weights from the best epoch are retained. Training stops after eight consecutive epochs without an improvement in validation macro-F1. Training-set metrics are recomputed in evaluation mode at the same epoch's threshold.
 
 \subsection{Hyperparameter search}
 
@@ -102,7 +102,7 @@ The train\_main variant behaves in the opposite way. Validation macro-F1 peaks a
 \subsection{Validation results}
 
 \begin{table}[htbp]\centering
-\caption[Validation results of CLIP with a classifier head]{Frozen models on 242 validation images, including 35 blocked images across three streets. Macro-F1 intervals resample by street.}
+\caption[Validation results of CLIP with a classifier head]{Frozen models on 242 validation images, including 35 blocked images across three streets (values between 0 and 1). Macro-F1 intervals resample by street.}
 \label{tab:clip-val}
 \begin{tabular}{lcc}
 \toprule
@@ -112,7 +112,7 @@ Accuracy & 0.897 & 0.851 \\
 Precision, blocked class & 0.656 & 0.486 \\
 Recall, blocked class & 0.600 & 0.514 \\
 F1, blocked class & 0.627 & 0.500 \\
-Macro-F1 [95\% CI] & 0.783 [0.709-0.847] & 0.706 [0.646-0.745] \\
+Macro-F1 [95\% CI] & 0.783 [0.709, 0.847] & 0.706 [0.646, 0.745] \\
 PR-AUC & 0.579 & 0.481 \\
 Decision threshold & 0.701 & 0.516 \\
 \bottomrule
@@ -139,8 +139,8 @@ The train\_all model finds 21 of 35 blocked images and raises 11 false alarms on
 
 Table~\ref{tab:clip-errors} lists four train\_all errors and observations from reviewing the crops. Label 1 is blocked and label 0 is passable.
 
-\begin{table}[htbp]\centering
-\caption[Four validation errors of CLIP + MLP]{Four train\_all validation errors at threshold 0.701.}
+\begin{table}[H]\centering
+\caption[Four validation errors of CLIP + MLP]{Four train\_all validation errors at threshold 0.701 (score between 0 and 1).}
 \label{tab:clip-errors}
 \begin{tabularx}{\linewidth}{lrrrX}
 \toprule

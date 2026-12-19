@@ -9,7 +9,7 @@ All eight configurations were evaluated on the same 242 validation crops from \t
 
 \begin{table}[htbp]
 \centering
-\caption[Validation comparison of the eight variants]{Validation macro-F1 and blocked-class recall with 95\% confidence intervals}
+\caption[Validation comparison of the eight variants]{Validation macro-F1 and blocked-class recall with 95\% confidence intervals (values between 0 and 1)}
 \label{tab:r2-val}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -29,7 +29,7 @@ CLIP + Logistic & \texttt{main} & 0.7063 [0.6457, 0.7452] & 0.5143 [0.3750, 0.60
 \end{tabular}
 \end{table}
 
-\textbf{ResNet-18 \texttt{all} was selected for the demo before the test set was opened} (\texttt{runs/cnn/frozen/}). It had the highest validation macro-F1 (0.8667) at a threshold of 0.7434766293, detecting 25 of 35 blocked crops and falsely flagging 5 of 207 unblocked crops. Both majority-class baselines predicted Unblocked for every crop and missed all 35 blocked crops.
+\textbf{ResNet-18 \texttt{all} was selected for the demo before the test set was opened} (\texttt{runs/cnn/frozen/}). It had the highest validation macro-F1 (0.8667) at a threshold of 0.7435, detecting 25 of 35 blocked crops and falsely flagging 5 of 207 passable crops. Both majority-class baselines predicted Passable for every crop and missed all 35 blocked crops.
 
 The macro-F1 difference between \texttt{all} and \texttt{main} was 0.0185 for HOG + SVM (paired CI [0.0140, 0.0337]), 0.0468 for ResNet-18 ([0.0000, 0.0870]), and 0.0771 for CLIP ([0.0097, 0.1501]). HOG + SVM recall decreased from 0.6000 to 0.5429 with \texttt{all}. The two CLIP variants also used different heads, so the difference combines the effects of the training set and the head. The bootstrap resamples just three streets. Label noise and the domain difference between the enrichment and main sets limit generalization (Section~\ref{sec:limits}).
 
@@ -39,7 +39,7 @@ The single official run evaluated 459 crops across 4 streets, including 47 block
 
 \begin{table}[htbp]
 \centering
-\caption[Official test metrics of the eight variants]{Official test metrics for the eight frozen variants. Precision, recall and class F1 refer to Blocked.}
+\caption[Official test metrics of the eight variants]{Official test metrics for the eight frozen variants (values between 0 and 1). Precision, recall and class F1 refer to Blocked.}
 \label{tab:r2-test}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -64,7 +64,7 @@ The highest test macro-F1 is 0.8034 for ResNet-18 (\texttt{all}). The demo remai
 
 \begin{table}[htbp]
 \centering
-\caption[Test confusion matrices and blocked-class recall]{Test confusion matrices and blocked-class recall intervals. TN and FP are true unblocked, FN and TP are true blocked.}
+\caption[Test confusion matrices and blocked-class recall]{Test confusion matrices (unit: images) and blocked-class recall intervals (0--1). TN and FP are true passable, FN and TP are true blocked.}
 \label{tab:r2-test-cm}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -84,11 +84,11 @@ CLIP + Logistic & \texttt{main} & 356 & 56 & 27 & 20 & [0.2692, 0.6486] \\
 \end{tabular}
 \end{table}
 
-In all eight configurations, the within-class misclassification rate was higher for Blocked than for Unblocked (Table~\ref{tab:r2-test-cm}). For example, ResNet-18 \texttt{all} misclassified 20 of 47 blocked crops and 10 of 412 unblocked crops.
+In all eight configurations, the within-class misclassification rate was higher for Blocked than for Passable (Table~\ref{tab:r2-test-cm}). For example, ResNet-18 \texttt{all} misclassified 20 of 47 blocked crops and 10 of 412 passable crops.
 
 \begin{table}[htbp]
 \centering
-\caption[Test macro-F1 difference between the two training sets]{Paired street-bootstrap difference in test macro-F1 (\texttt{all} minus \texttt{main})}
+\caption[Test macro-F1 difference between the two training sets]{Paired street-bootstrap difference in test macro-F1 (\texttt{all} minus \texttt{main}; macro-F1 scale 0--1)}
 \label{tab:r2-test-paired}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -131,6 +131,7 @@ ResNet-18 & 30.18 & 74.93 \\
 CLIP & 167.89 & 179.83 \\
 \bottomrule
 \end{tabular}
+\note{one measurement per variant. HOG + SVM extracts features in parallel worker processes. The first call (\texttt{all}) took about 77~s longer than the second (\texttt{main}), mainly because it starts these processes, so 4.12~ms is closer to the steady cost. The two ResNet-18 variants share one architecture and input size, so their gap reflects variation between measurements, not a difference between the models.}
 \end{table}
 
 
@@ -138,7 +139,7 @@ CLIP & 167.89 & 179.83 \\
 
 \begin{table}[htbp]
 \centering
-\caption[Macro-F1 on train, validation and test]{Macro-F1 from training logs and from the frozen validation and test predictions}
+\caption[Macro-F1 on train, validation and test]{Macro-F1 from training logs and from the frozen validation and test predictions (values between 0 and 1; set size in images)}
 \label{tab:r2-train}
 \small
 \setlength{\tabcolsep}{3.5pt}

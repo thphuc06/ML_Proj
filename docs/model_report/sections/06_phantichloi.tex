@@ -89,7 +89,7 @@ Số lỗi theo phân vị độ sáng nằm ở Bảng~\ref{tab:brightness-test
 
 \subsection{Theo loại vật cản}
 
-Bảng~\ref{tab:err-obstacle} đếm ảnh Bị chặn bị bỏ sót theo thẻ vật cản người gán đã chọn. Một ảnh có thể mang nhiều thẻ, và chỉ ba loại đầu có đủ ảnh để so sánh. Xe máy đậu, nguyên nhân bị chặn phổ biến nhất, bị bỏ sót ở 41\% (CLIP + MLP) đến 66\% (HOG + SVM) số ảnh. Hàng hóa và quầy hàng là loại mà đặc trưng thủ công thua xa nhất: HOG + SVM bỏ sót 14 trên 19, so với 7 ở mỗi mô hình học sâu. ResNet-18 bỏ sót tương đối nhiều ở nhóm ``Khác'' (6 trên 10), một nhóm lẫn lộn, ví dụ xe rác ở Hình~\ref{fig:err-examples}(d).
+Bảng~\ref{tab:err-obstacle} đếm ảnh Bị chặn bị bỏ sót theo thẻ vật cản người gán đã chọn. Một ảnh có thể mang nhiều thẻ, và chỉ ba loại đầu có đủ ảnh để so sánh. Xe máy đậu, nguyên nhân bị chặn phổ biến nhất, bị bỏ sót ở 41\% (CLIP + MLP) đến 66\% (HOG + SVM) số ảnh. Hàng hóa và quầy hàng là loại mà đặc trưng thủ công thua xa nhất: HOG + SVM bỏ sót 14 trên 19, so với 7 ở mỗi mô hình học sâu. ResNet-18 bỏ sót tương đối nhiều ở nhóm ``Khác'' (6 trên 10), một nhóm lẫn lộn. Xe rác ở Hình~\ref{fig:err-examples}(d) cũng thuộc nhóm này, nhưng ResNet-18 đoán đúng ảnh đó.
 
 \begin{table}[htbp]\centering
 \caption[Ảnh Bị chặn bị bỏ sót theo loại vật cản]{Ảnh Bị chặn bị bỏ sót trên test theo loại vật cản, mô hình \texttt{train\_all} (đơn vị: ảnh)}\label{tab:err-obstacle}
