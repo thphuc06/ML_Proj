@@ -63,7 +63,7 @@ R4 cần GPU mạnh nhất nhóm (hoặc Kaggle/Colab). R3 chạy CPU được. 
 - [x] Khi R3–R5 gửi số: điền bảng tiền xử lý theo mô hình (PR #15, #17, #18).
 - [x] 10–11/12 (xong 14/12, PR #24): Phân tích lỗi chung sau khi có dự đoán test (`TEST_UNSEALED=1 python src/models/error_analysis.py --split test`): tấm ảnh các ca sai của cả 3 mô hình, xếp theo loại (xe cạnh lối đi còn trống, lối hẹp, bị che, góc nhìn khó, ảnh tối), có giả thuyết vì sao sai. Ảnh đưa vào báo cáo không được lộ mặt người hay biển số (làm mờ nếu còn rõ) và ghi "© Mapillary contributors, CC BY-SA 4.0". Thấy nhãn test nghi sai thì chỉ ghi nhận, không sửa.
 - [x] 11–12/12 (xong 14/12): Hoàn thiện mục Hạn chế, ghép báo cáo, chạy checklist trước khi nộp (mục 5), build PDF.
-- [ ] Nộp bản tiếng Anh (`docs/model_report/model_report_en.pdf`) trước hạn 18/12.
+- [ ] Nộp bản tiếng Anh (`docs/model_report/11-model-report.pdf`) trước hạn 18/12.
 
 ### R2. Đánh giá, baseline, gác cổng test (Học)
 - [x] `eval.py`: accuracy, precision/recall/F1 từng lớp, macro-F1, PR-AUC (Average Precision), confusion matrix; `choose_threshold()` chọn ngưỡng tối đa macro-F1 trên val; bootstrap theo đường (1.000 lần) cho khoảng tin cậy 95%; bootstrap ghép cặp cho hiệu macro-F1 giữa hai mô hình (căn cứ để nói mô hình nào hơn). Có sẵn từ khung PR #6, Học review.
